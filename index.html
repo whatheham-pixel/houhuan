@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>候患無窮</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="候患無窮">
+<meta name="theme-color" content="#FFF6DC">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="icon" href="icon192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root { --bg:#FFF6DC; --ink:#3B2A1A; --sub:#7A6248; --card:#fff; --line:#F3E6C4; --hot:#E8590C; --hotText:#B8420A; --bar:#F2C879; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", sans-serif; font-variant-numeric: tabular-nums;
+  max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 28px); -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.top { display: flex; align-items: center; gap: 10px; }
+.top img { width: 42px; height: 42px; border-radius: 10px; }
+.top h1 { font-size: 21px; font-weight: 800; }
+.top .up { margin-left: auto; font-size: 14px; color: var(--sub); text-align: right; }
+.top .up.old { color: #C92A2A; font-weight: 700; }
+.demo { background: #3B2A1A; color: #FFF6DC; border-radius: 12px; padding: 8px 14px; font-size: 14px; margin-top: 12px; text-align: center; }
+.day { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; }
+.day button { width: 48px; height: 48px; text-align: center; font-size: 30px; line-height: 44px; color: var(--hotText); }
+.day button:disabled { opacity: .22; }
+.day b { font-size: 18px; }
+.hero { background: var(--hot); color: #fff; border-radius: 24px; padding: 14px 20px 16px; }
+.hero .n { font-size: 80px; font-weight: 800; line-height: 1.05; letter-spacing: -2px; }
+.hero .n span { font-size: 20px; font-weight: 700; margin-left: 8px; letter-spacing: 0; }
+.ses { display: flex; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.4); }
+.ses div { flex: 1; font-size: 16px; font-weight: 600; }
+.ses b { font-size: 28px; margin-left: 6px; }
+.rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.room { background: var(--card); border-radius: 18px; padding: 12px 14px; border: 3px solid transparent; }
+.room.on { border-color: var(--hot); }
+.room h2 { font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; }
+.room h2 small { font-size: 13px; font-weight: 500; color: var(--sub); }
+.room p { font-size: 15px; color: var(--sub); margin-top: 2px; white-space: nowrap; }
+.room p b { font-size: 30px; color: var(--ink); margin: 0 6px 0 3px; }
+.room p b.w { color: var(--hotText); }
+.card { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
+.card h3 { font-size: 16px; margin-bottom: 6px; }
+.row { display: flex; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); font-size: 19px; }
+.row span { width: 64px; color: var(--sub); font-size: 16px; }
+.row em { margin-left: auto; font-style: normal; font-size: 15px; color: var(--sub); }
+.row em.now { color: var(--hotText); font-weight: 700; }
+.none { color: var(--sub); font-size: 16px; padding: 8px 0 4px; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 10px; }
+.bars button { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.bars i { display: block; width: 100%; background: var(--bar); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bars button.on i { background: var(--hot); }
+.axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); margin-top: 4px; }
+.sum { font-size: 15px; color: var(--sub); }
+.sum b { color: var(--ink); font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="top"><img src="icon192.png" alt=""><h1>候患無窮</h1><div class="up" id="up"></div></div>
+<div class="demo" id="demo">測試畫面：名字和數字都是假的</div>
+<div class="day"><button id="prev" aria-label="前一天">‹</button><b id="day"></b><button id="next" aria-label="後一天">›</button></div>
+<div class="hero"><div class="n" id="total"></div><div class="ses" id="ses"></div></div>
+<div class="rooms" id="rooms"></div>
+<div class="card" id="list"></div>
+<div class="card"><h3 id="mt"></h3><div class="sum" id="ms"></div><div class="bars" id="bars"></div><div class="axis" id="axis"></div></div>
+<script>
+"use strict";
+// 資料格式（之後由 Google Script 回傳同樣的東西，這裡先用假的）：
+// { at:"20:41", today:"2026-12-24",
+//   rooms:[{ n:"1診", wait:[{ t:"20:12", n:"王小明", s:1 }] }],     s=1 看診中、0 等候；只有今天有
+//   days:{ "2026-12-24":{ m:早, a:午, e:晚, r:[1診,2診,3診,4診] } } }
+var WEEK = "日一二三四五六", D = null, cur = "", room = 0;
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function toDate(k) { var p = k.split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
+function shift(k, n) { var d = toDate(k); d.setDate(d.getDate() + n); return key(d); }
+function sum(x) { return x ? x.m + x.a + x.e : 0; }
+
+function demoData() {
+  var now = new Date(), t = key(now), days = {}, i, k, d, m, a, e, x;
+  for (i = 0; i < 62; i++) {
+    k = shift(t, -i); d = toDate(k);
+    x = Math.abs(Math.sin((d.getDate() * 7 + d.getMonth() * 13) * 1.7));
+    m = 85 + Math.round(x * 55); a = 50 + Math.round(((x * 10) % 1) * 35); e = d.getDay() === 0 ? 0 : 70 + Math.round(((x * 100) % 1) * 50);
+    var s = m + a + e, r1 = Math.round(s * .3), r2 = Math.round(s * .08), r3 = Math.round(s * .37);
+    days[k] = { m: m, a: a, e: e, r: [r1, r2, r3, s - r1 - r2 - r3] };
+  }
+  return { at: pad(now.getHours()) + ":" + pad(now.getMinutes()), today: t, days: days, rooms: [
+    { n: "1診", wait: [{ t: "20:21", n: "王小明", s: 1 }, { t: "20:30", n: "李小華", s: 0 }] },
+    { n: "2診", wait: [] },
+    { n: "3診", wait: [{ t: "20:12", n: "陳大文", s: 1 }, { t: "20:15", n: "林小美", s: 0 }, { t: "20:19", n: "張小寶", s: 0 }, { t: "20:26", n: "黃小玲", s: 0 }, { t: "20:33", n: "吳小強", s: 0 }] },
+    { n: "4診", wait: [{ t: "20:18", n: "蔡小安", s: 1 }, { t: "20:24", n: "許小雲", s: 0 }, { t: "20:35", n: "周小寧", s: 0 }] } ] };
+}
+
+function draw() {
+  var x = D.days[cur], isT = cur === D.today, d = toDate(cur), h = "", i, r, w, c;
+  $("up").textContent = D.at + " 更新";
+  $("day").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + WEEK[d.getDay()] + (isT ? "（今天）" : "");
+  $("prev").disabled = !D.days[shift(cur, -1)];
+  $("next").disabled = isT;
+  $("total").innerHTML = sum(x) + "<span>人看完</span>";
+  $("ses").innerHTML = "<div>早<b>" + x.m + "</b></div><div>午<b>" + x.a + "</b></div><div>晚<b>" + x.e + "</b></div>";
+  for (i = 0; i < D.rooms.length; i++) {
+    r = D.rooms[i]; w = r.wait.length;
+    h += '<button class="room' + (isT && i === room ? " on" : "") + '" data-i="' + i + '"><h2>' + esc(r.n) + "</h2><p>看完<b>" + x.r[i] + "</b>" + (isT ? '等<b class="' + (w ? "w" : "") + '">' + w + "</b>" : "") + "</p></button>";
+  }
+  $("rooms").innerHTML = h;
+  $("list").style.display = isT ? "" : "none";       // 名單只有今天有
+  if (isT) {
+    r = D.rooms[room]; h = "<h3>" + esc(r.n) + "現在的名單</h3>";
+    if (!r.wait.length) h += '<div class="none">現在沒有人在等</div>';
+    for (i = 0; i < r.wait.length; i++) { c = r.wait[i]; h += '<div class="row"><span>' + esc(c.t) + "</span>" + esc(c.n) + (c.s ? '<em class="now">看診中</em>' : "<em>等候</em>") + "</div>"; }
+    $("list").innerHTML = h;
+  }
+  drawMonth(d);
+}
+function drawMonth(d) {
+  var y = d.getFullYear(), m = d.getMonth(), last = new Date(y, m + 1, 0).getDate(), i, k, v, mx = 1, tot = 0, n = 0, h = "";
+  for (i = 1; i <= last; i++) { v = sum(D.days[key(new Date(y, m, i))]); if (v > mx) mx = v; tot += v; if (v) n++; }
+  for (i = 1; i <= last; i++) {
+    k = key(new Date(y, m, i)); v = sum(D.days[k]);
+    h += '<button data-k="' + k + '" class="' + (k === cur ? "on" : "") + '"' + (D.days[k] ? "" : " disabled") + ' aria-label="' + (m + 1) + "月" + i + "日 " + v + '人"><i style="height:' + (v ? Math.max(4, v / mx * 100) : 0) + '%"></i></button>';
+  }
+  $("mt").textContent = (m + 1) + "月每天看診人數";
+  $("ms").innerHTML = "這個月共 <b>" + tot.toLocaleString() + "</b> 人，平均一天 <b>" + (n ? Math.round(tot / n) : 0) + "</b> 人";
+  $("bars").innerHTML = h;
+  $("axis").innerHTML = "<span>1日</span><span>" + Math.ceil(last / 2) + "日</span><span>" + last + "日</span>";
+}
+function up(e, a) { var t = e.target; while (t && t.getAttribute && t.getAttribute(a) === null) t = t.parentNode; return t && t.getAttribute ? t.getAttribute(a) : null; }
+$("prev").onclick = function () { cur = shift(cur, -1); draw(); };
+$("next").onclick = function () { cur = shift(cur, 1); draw(); };
+$("rooms").onclick = function (e) { var i = up(e, "data-i"); if (i !== null && cur === D.today) { room = +i; draw(); } };
+$("bars").onclick = function (e) { var k = up(e, "data-k"); if (k && D.days[k]) { cur = k; draw(); } };
+D = demoData(); cur = D.today; room = 2; draw();
+// 從桌面圖示重新打開時更新畫面
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { var was = cur === D.today; D = demoData(); if (was || !D.days[cur]) cur = D.today; draw(); } });
+</script>
+</body>
+</html>
