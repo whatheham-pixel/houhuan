@@ -112,7 +112,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 //   now  = { at:"20:41", ts:秒, today:"2026-12-24", d:[早,午,晚], x:"醫師 早/午/晚；…", no:沒記到診間的人數,
 //            rooms:[{ n:"1診", doc:"醫師", c:[早,午,晚], wait:[{ no:"23", t:"20:12", n:"名字", s:1 }] }] }     no 照掛號系統寫（0、Do 也照寫）、s=1 看診中
 //   days = { "2026-12-23":[早,午,晚,"醫師 早/午/晚；…"] }     一次拿一個月
-var API = "";
+var API = "https://script.google.com/macros/s/AKfycbwABetlppDHnVTUAjGZNfUuejEuznprSqYvUGwMpTp29szRUv6wzi4afoWzaqpfPQjO/exec";
 var WEEK = "日一二三四五六", KEY = "hh_t", SAVE = "hh_s", NOW = null, M = {}, first = "", cur = "", room = -1, tok = "", timer = 0, busy = {}, bad = 0;
 function $(i) { return document.getElementById(i); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
