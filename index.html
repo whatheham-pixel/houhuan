@@ -72,6 +72,20 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .login input:focus { outline: none; border-color: var(--hot); }
 .login button { display: block; width: 100%; max-width: 320px; margin: 14px auto 0; background: var(--hot); color: #fff; font-size: 20px; font-weight: 700; text-align: center; border-radius: 14px; padding: 14px; }
 .login button:disabled { opacity: .5; }
+#nm { margin-top: 12px; }
+.who { display: flex; align-items: baseline; width: 100%; padding: 11px 0; border-top: 1px solid var(--line); font-size: 18px; -webkit-user-select: none; user-select: none; }
+.who span { width: 108px; font-size: 16px; color: var(--sub); }
+.who em { margin-left: auto; font-style: normal; font-size: 14px; color: var(--sub); }
+.kick { position: fixed; inset: 0; background: rgba(59,42,26,.55); display: none; align-items: flex-start; justify-content: center; padding: calc(env(safe-area-inset-top) + 16vh) 24px 0; z-index: 6; }
+.kick form { width: 100%; max-width: 340px; background: var(--bg); border-radius: 20px; padding: 20px; text-align: center; }
+.kick h3 { font-size: 19px; margin-bottom: 14px; }
+.kick input { width: 100%; font: inherit; font-size: 20px; text-align: center; color: var(--ink); background: #fff; border: 2px solid var(--bar); border-radius: 14px; padding: 11px; }
+.kick input:focus { outline: none; border-color: var(--hot); }
+.kick p { min-height: 22px; margin: 8px 0; font-size: 15px; color: #C92A2A; font-weight: 600; }
+.kick div { display: flex; gap: 10px; }
+.kick button { flex: 1; text-align: center; font-size: 18px; font-weight: 700; border-radius: 14px; padding: 12px; background: #fff; }
+.kick button.y { background: var(--hot); color: #fff; }
+.kick button:disabled { opacity: .5; }
 .login p { min-height: 24px; margin-top: 14px; font-size: 16px; color: #C92A2A; font-weight: 600; }
 .card { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
 .card h3 { font-size: 16px; margin-bottom: 6px; }
@@ -104,16 +118,19 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 </div>
 <div class="card" id="docs"></div>
 <div class="card"><div class="mh"><button id="mp" aria-label="前一個月">‹</button><h3 id="mt"></h3><button id="mn" aria-label="後一個月">›</button></div><div class="sum" id="ms"></div><div class="bars" id="bars"></div><div class="axis" id="axis"></div></div>
+<div class="card" id="who" style="display:none"></div>
 </div>
-<form class="login" id="login"><img src="icon192.png" alt=""><h2>候患無窮</h2><input id="pw" type="password" placeholder="密碼" autocomplete="current-password" autocapitalize="off" autocorrect="off" aria-label="密碼"><button id="go">進入</button><p id="lm"></p></form>
+<div class="kick" id="kick"><form id="kf"><h3 id="kt"></h3><input id="kp" type="password" inputmode="numeric" placeholder="密碼" autocomplete="off" aria-label="登出密碼"><p id="km"></p><div><button type="button" id="kn">取消</button><button class="y" id="ky">登出</button></div></form></div>
+<form class="login" id="login"><img src="icon192.png" alt=""><h2>候患無窮</h2><input id="pw" type="password" placeholder="密碼" autocomplete="current-password" autocapitalize="off" autocorrect="off" aria-label="密碼"><input id="nm" type="text" placeholder="你是誰（必填）" maxlength="12" autocomplete="name" autocorrect="off" aria-label="你是誰"><button id="go">進入</button><p id="lm"></p></form>
 <script>
 "use strict";
 // 資料從 Google Script 拿（要密碼）。這個檔案裡沒有任何名字、人數或密碼。API 空白＝看假資料的測試畫面。
 //   now  = { at:"20:41", ts:秒, today:"2026-12-24", d:[早,午,晚], x:"醫師 早/午/晚；…", no:沒記到診間的人數,
 //            rooms:[{ n:"1診", doc:"醫師", c:[早,午,晚], wait:[{ no:"23", t:"20:12", n:"名字", s:1 }] }] }     no 照掛號系統寫（0、Do 也照寫）、s=1 看診中
+//   who  = [{ i:編號, n:"名字", at:登入時間, me:1=這支手機 }]
 //   days = { "2026-12-23":[早,午,晚,"醫師 早/午/晚；…"] }     一次拿一個月
 var API = "https://script.google.com/macros/s/AKfycbwABetlppDHnVTUAjGZNfUuejEuznprSqYvUGwMpTp29szRUv6wzi4afoWzaqpfPQjO/exec";
-var WEEK = "日一二三四五六", KEY = "hh_t", SAVE = "hh_s", NOW = null, M = {}, first = "", cur = "", room = -1, tok = "", timer = 0, busy = {}, bad = 0;
+var WEEK = "日一二三四五六", KEY = "hh_t", SAVE = "hh_s", NOW = null, M = {}, first = "", cur = "", room = -1, tok = "", timer = 0, busy = {}, bad = 0, WHO = null, kid = "", tap = { i: "", t: 0 };
 function $(i) { return document.getElementById(i); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -143,7 +160,7 @@ function load(m) {       // m＝要順便拿哪個月（沒給就只拿現在的
   busy[id] = 1;
   ask(m ? { t: tok, m: m } : { t: tok }, function (r) {
     delete busy[id];
-    if (r.err === "auth") { out("密碼換過了，請重新輸入"); return; }
+    if (r.err === "auth") { out("這支手機已經登出，請重新登入"); return; }
     if (r.err) { fail(id); return; }
     take(r);
   }, function () { delete busy[id]; fail(id); });
@@ -153,6 +170,7 @@ function take(r) {
   if (r.now) NOW = r.now;
   if (r.days) M[r.m] = r.days;
   if (r.first) first = r.first;
+  if (r.who) WHO = r.who;
   if (NOW) put(SAVE, JSON.stringify({ now: strip(NOW), m: today().slice(0, 7), days: M[today().slice(0, 7)] || {}, first: first }));
   draw();
 }
@@ -173,15 +191,17 @@ function start() {
   cur = tick.day = today(); tick.n = 0;
   draw(); tick(); clearInterval(timer); timer = setInterval(tick, 30000);
 }
-function out(msg) { tok = ""; NOW = null; M = {}; put(KEY, null); put(SAVE, null); clearInterval(timer); $("main").style.display = "none"; $("up").textContent = ""; $("login").style.display = "block"; $("lm").textContent = msg || ""; }
+function out(msg) { tok = ""; NOW = null; M = {}; WHO = null; $("kick").style.display = "none"; put(KEY, null); put(SAVE, null); clearInterval(timer); $("main").style.display = "none"; $("up").textContent = ""; $("login").style.display = "block"; $("lm").textContent = msg || ""; }
 $("login").onsubmit = function (e) {
   e.preventDefault();
-  var p = $("pw").value.trim(); if (!p) return;
+  var p = $("pw").value.trim(), n = $("nm").value.trim();
+  if (!p) { $("lm").textContent = "請輸入密碼"; $("pw").focus(); return; }
+  if (!n) { $("lm").textContent = "請填你是誰"; $("nm").focus(); return; }
   $("go").disabled = true; $("lm").textContent = "";
-  ask({ p: p, m: today().slice(0, 7) }, function (r) {
+  ask({ p: p, n: n, m: today().slice(0, 7) }, function (r) {
     $("go").disabled = false;
-    if (r.ok) { $("pw").value = ""; $("pw").blur(); tok = r.t; put(KEY, tok); start(); take(r); tick.n = 1; }
-    else $("lm").textContent = r.err === "lock" ? "錯太多次了，10 分鐘後再試" : "密碼不對";
+    if (r.ok) { $("pw").value = ""; $("pw").blur(); $("nm").blur(); tok = r.t; put(KEY, tok); start(); take(r); tick.n = 1; }
+    else $("lm").textContent = r.err === "lock" ? "錯太多次了，10 分鐘後再試" : r.err === "name" ? "請填你是誰" : "密碼不對";
   }, function () { $("go").disabled = false; $("lm").textContent = "連不上，請看一下網路"; });
 };
 
@@ -220,6 +240,16 @@ function draw() {
   }
   drawDocs(x[3]);
   drawMonth(d);
+  drawWho();
+}
+function drawWho() {
+  var h = "<h3>目前登入的人</h3>", i, u, d;
+  $("who").style.display = WHO && WHO.length ? "" : "none";
+  for (i = 0; WHO && i < WHO.length; i++) {
+    u = WHO[i]; d = new Date(u.at);
+    h += '<button class="who" data-w="' + esc(u.i) + '"><span>' + (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "</span>" + esc(u.n) + (u.me ? "<em>這支手機</em>" : "") + "</button>";
+  }
+  $("who").innerHTML = h;
 }
 function drawDocs(s) {
   var h = '<div class="doc th"><span>各醫師看完</span><i>早</i><i>午</i><i>晚</i><b>合計</b></div>', n = 0;
@@ -253,6 +283,27 @@ $("prev").onclick = function () { go(shift(cur, -1)); };
 $("next").onclick = function () { go(shift(cur, 1)); };
 $("mp").onclick = function () { var d = toDate(cur); go(key(new Date(d.getFullYear(), d.getMonth(), 0))); };          // 上個月最後一天
 $("mn").onclick = function () { var d = toDate(cur); go(key(new Date(d.getFullYear(), d.getMonth() + 2, 0))); };      // 下個月最後一天
+$("who").onclick = function (e) {       // 名字點兩下 → 輸入密碼把那個人登出
+  var i = up(e, "data-w"), now = Date.now(), u;
+  if (!i) return;
+  if (tap.i !== i || now - tap.t > 600) { tap = { i: i, t: now }; return; }
+  tap = { i: "", t: 0 };
+  u = WHO.filter(function (x) { return x.i === i; })[0]; if (!u) return;
+  kid = i; $("kt").textContent = "把「" + u.n + "」登出"; $("kp").value = ""; $("km").textContent = ""; $("kick").style.display = "flex"; $("kp").focus();
+};
+$("kn").onclick = function () { $("kick").style.display = "none"; };
+$("kf").onsubmit = function (e) {
+  e.preventDefault();
+  var p = $("kp").value.trim(); if (!p) return;
+  $("ky").disabled = true; $("km").textContent = "";
+  ask({ t: tok, kick: kid, kp: p }, function (r) {
+    $("ky").disabled = false;
+    if (r.err === "auth") { out("這支手機已經登出，請重新登入"); return; }
+    if (!r.ok) { $("km").textContent = r.err === "lock" ? "錯太多次了，10 分鐘後再試" : "密碼不對"; return; }
+    $("kick").style.display = "none"; $("kp").blur(); WHO = r.who;
+    if (!WHO.some(function (x) { return x.me; })) out("這支手機已經登出，請重新登入"); else drawWho();
+  }, function () { $("ky").disabled = false; $("km").textContent = "連不上，請看一下網路"; });
+};
 $("rooms").onclick = function (e) { var i = up(e, "data-i"); if (i !== null) { room = +i; draw(); } };
 $("bars").onclick = function (e) { var k = up(e, "data-k"); if (k) go(k); };
 document.addEventListener("visibilitychange", function () { if (!document.hidden && tok) { draw(); tick(); } });      // 從桌面圖示重新打開馬上更新
@@ -268,6 +319,7 @@ function demo() {        // 假資料
   NOW = { at: pad(new Date().getHours()) + ":" + pad(new Date().getMinutes()), ts: Date.now() / 1000, today: t, d: x.slice(0, 3), x: x[3], no: 0, rooms: [
     { n: "1診", doc: "甲醫師", c: [40, 20, 30], wait: [{ no: "19", t: "20:21", n: "王小明", s: 1 }, { no: "22", t: "20:30", n: "李小華", s: 0 }] }, { n: "2診", doc: "", c: [0, 0, 0], wait: [] },
     { n: "3診", doc: "乙醫師", c: [38, 25, 33], wait: [{ no: "15", t: "20:12", n: "陳大文", s: 1 }, { no: "24", t: "20:19", n: "張小寶", s: 0 }, { no: "0", t: "20:26", n: "黃小玲", s: 0 }, { no: "Do", t: "20:33", n: "吳小強", s: 0 }] }, { n: "4診", doc: "", c: [0, 0, 0], wait: [] }] };
+  WHO = [{ i: "a", n: "王小明", at: Date.now() - 9e7, me: 0 }, { i: "b", n: "李小華", at: Date.now(), me: 1 }];
   $("demo").style.display = ""; $("main").style.display = ""; cur = t; draw();
 }
 (function () {
