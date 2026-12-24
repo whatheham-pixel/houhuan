@@ -51,6 +51,28 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .room .s3 span { flex: 1; text-align: center; font-size: 14px; color: var(--sub); }
 .room .s3 b { display: block; font-size: 25px; line-height: 1.15; color: var(--ink); }
 .room h2 { display: block; line-height: 28px; }
+.room h2 small { margin-left: 7px; font-size: 16px; font-weight: 600; }
+.room .w { float: none; display: block; line-height: 30px; }
+.doc { display: flex; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: 18px; }
+.doc span { flex: 1; font-weight: 600; }
+.doc i { font-style: normal; width: 46px; text-align: right; }
+.doc i.z { color: #B9A98C; }
+.doc b { width: 58px; text-align: right; font-size: 20px; }
+.doc.th { border-top: 0; padding: 0 0 6px; font-size: 14px; color: var(--sub); }
+.doc.th b { font-size: 14px; font-weight: 500; }
+.note { font-size: 14px; color: var(--sub); margin: 8px 4px 0; }
+.mh { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 0; }
+.mh button { width: 48px; height: 44px; text-align: center; font-size: 26px; line-height: 40px; color: var(--hotText); }
+.mh button:disabled { opacity: .22; }
+.mh h3 { margin: 0; }
+.login { position: fixed; inset: 0; background: var(--bg); display: none; padding: calc(env(safe-area-inset-top) + 12vh) 32px 0; text-align: center; z-index: 5; }
+.login img { width: 112px; height: 112px; border-radius: 26px; }
+.login h2 { font-size: 26px; margin: 14px 0 22px; }
+.login input { width: 100%; max-width: 320px; font: inherit; font-size: 20px; text-align: center; color: var(--ink); background: #fff; border: 2px solid var(--bar); border-radius: 14px; padding: 13px; }
+.login input:focus { outline: none; border-color: var(--hot); }
+.login button { display: block; width: 100%; max-width: 320px; margin: 14px auto 0; background: var(--hot); color: #fff; font-size: 20px; font-weight: 700; text-align: center; border-radius: 14px; padding: 14px; }
+.login button:disabled { opacity: .5; }
+.login p { min-height: 24px; margin-top: 14px; font-size: 16px; color: #C92A2A; font-weight: 600; }
 .card { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
 .card h3 { font-size: 16px; margin-bottom: 6px; }
 .row { display: flex; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); font-size: 19px; }
@@ -70,90 +92,191 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 </head>
 <body>
 <div class="top"><img src="icon192.png" alt=""><h1>候患無窮</h1><div class="up" id="up"></div></div>
-<div class="demo" id="demo">測試畫面：名字和數字都是假的</div>
+<div class="demo" id="demo" style="display:none">測試畫面：名字和數字都是假的</div>
+<div id="main" style="display:none">
 <div class="day"><button id="prev" aria-label="前一天">‹</button><b id="day"></b><button id="next" aria-label="後一天">›</button></div>
 <div class="hero"><div class="n" id="total"></div><div class="ses" id="ses"></div></div>
+<div id="today">
 <h3 class="cap">各診已經看完的人數</h3>
 <div class="rooms" id="rooms"></div>
+<div class="note" id="no"></div>
 <div class="card" id="list"></div>
-<div class="card"><h3 id="mt"></h3><div class="sum" id="ms"></div><div class="bars" id="bars"></div><div class="axis" id="axis"></div></div>
+</div>
+<div class="card" id="docs"></div>
+<div class="card"><div class="mh"><button id="mp" aria-label="前一個月">‹</button><h3 id="mt"></h3><button id="mn" aria-label="後一個月">›</button></div><div class="sum" id="ms"></div><div class="bars" id="bars"></div><div class="axis" id="axis"></div></div>
+</div>
+<form class="login" id="login"><img src="icon192.png" alt=""><h2>候患無窮</h2><input id="pw" type="password" placeholder="密碼" autocomplete="current-password" autocapitalize="off" autocorrect="off" aria-label="密碼"><button id="go">進入</button><p id="lm"></p></form>
 <script>
 "use strict";
-// 資料格式（之後由 Google Script 回傳同樣的東西，這裡先用假的）：
-// { at:"20:41", today:"2026-12-24",
-//   rooms:[{ n:"1診", wait:[{ no:"23", t:"20:12", n:"王小明", s:1 }] }],   只有今天有；no 照掛號系統寫（0、Do 也照寫）、s=1 看診中
-//   days:{ "2026-12-24":{ m:早, a:午, e:晚, r:[[早,午,晚],…四個診] } } }   已經看完的人數
-var WEEK = "日一二三四五六", D = null, cur = "", room = 0;
+// 資料從 Google Script 拿（要密碼）。這個檔案裡沒有任何名字、人數或密碼。API 空白＝看假資料的測試畫面。
+//   now  = { at:"20:41", ts:秒, today:"2026-12-24", d:[早,午,晚], x:"醫師 早/午/晚；…", no:沒記到診間的人數,
+//            rooms:[{ n:"1診", doc:"醫師", c:[早,午,晚], wait:[{ no:"23", t:"20:12", n:"名字", s:1 }] }] }     no 照掛號系統寫（0、Do 也照寫）、s=1 看診中
+//   days = { "2026-12-23":[早,午,晚,"醫師 早/午/晚；…"] }     一次拿一個月
+var API = "";
+var WEEK = "日一二三四五六", KEY = "hh_t", SAVE = "hh_s", NOW = null, M = {}, first = "", cur = "", room = -1, tok = "", timer = 0, busy = {}, bad = 0;
 function $(i) { return document.getElementById(i); }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 function toDate(k) { var p = k.split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
 function shift(k, n) { var d = toDate(k); d.setDate(d.getDate() + n); return key(d); }
-function sum(x) { return x ? x.m + x.a + x.e : 0; }
-
-function demoData() {
-  var now = new Date(), t = key(now), days = {}, i, k, d, m, a, e, x;
-  for (i = 0; i < 62; i++) {
-    k = shift(t, -i); d = toDate(k);
-    x = Math.abs(Math.sin((d.getDate() * 7 + d.getMonth() * 13) * 1.7));
-    m = 85 + Math.round(x * 55); a = 50 + Math.round(((x * 10) % 1) * 35); e = d.getDay() === 0 ? 0 : 70 + Math.round(((x * 100) % 1) * 50);
-    var r = [[], [], [], []], P = [[.34, .08, .33], [.4, 0, .6], [.3, .1, .37]];
-    [m, a, e].forEach(function (v, q) { var g = P[q].map(function (z) { return Math.round(v * z); }); g.push(v - g[0] - g[1] - g[2]); if (g[3] < 0) { g[2] += g[3]; g[3] = 0; } g.forEach(function (z, y) { r[y].push(z); }); });
-    days[k] = { m: m, a: a, e: e, r: r };
-  }
-  return { at: pad(now.getHours()) + ":" + pad(now.getMinutes()), today: t, days: days, rooms: [
-    { n: "1診", wait: [{ no: "19", t: "20:21", n: "王小明", s: 1 }, { no: "22", t: "20:30", n: "李小華", s: 0 }] },
-    { n: "2診", wait: [] },
-    { n: "3診", wait: [{ no: "15", t: "20:12", n: "陳大文", s: 1 }, { no: "15", t: "20:12", n: "陳小文", s: 0 }, { no: "24", t: "20:19", n: "張小寶", s: 0 }, { no: "0", t: "20:26", n: "黃小玲", s: 0 }, { no: "Do", t: "20:33", n: "吳小強", s: 0 }] },
-    { n: "4診", wait: [{ no: "11", t: "20:18", n: "蔡小安", s: 1 }, { no: "12", t: "20:24", n: "許小雲", s: 0 }, { no: "26", t: "20:35", n: "周小寧", s: 0 }] } ] };
+function today() { return key(new Date()); }
+function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function live() { return NOW && NOW.today === today() ? NOW : null; }
+function dayOf(k) {      // [早,午,晚,醫師]；今天的用即時的
+  var n = live(), m = M[k.slice(0, 7)];
+  if (n && k === n.today) return [n.d[0], n.d[1], n.d[2], n.x];
+  return m && m[k] || null;
 }
+function sum(x) { return x ? x[0] + x[1] + x[2] : 0; }
 
+// ---- 跟 Google 拿資料 ----
+function ask(q, ok, ng) {
+  var c = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (c) c.abort(); }, 25000);
+  fetch(API, { method: "POST", body: JSON.stringify(q), credentials: "omit", signal: c ? c.signal : undefined })
+    .then(function (r) { return r.json(); }).then(function (r) { clearTimeout(to); ok(r); }, function () { clearTimeout(to); ng(); });
+}
+function load(m) {       // m＝要順便拿哪個月（沒給就只拿現在的）
+  var id = m || "now";
+  if (busy[id] || !tok) return;
+  busy[id] = 1;
+  ask(m ? { t: tok, m: m } : { t: tok }, function (r) {
+    delete busy[id];
+    if (r.err === "auth") { out("密碼換過了，請重新輸入"); return; }
+    if (r.err) { fail(id); return; }
+    take(r);
+  }, function () { delete busy[id]; fail(id); });
+}
+function take(r) {
+  bad = 0;
+  if (r.now) NOW = r.now;
+  if (r.days) M[r.m] = r.days;
+  if (r.first) first = r.first;
+  if (NOW) put(SAVE, JSON.stringify({ now: strip(NOW), m: today().slice(0, 7), days: M[today().slice(0, 7)] || {}, first: first }));
+  draw();
+}
+function strip(n) {      // 存在手機裡的不留名字
+  var o = JSON.parse(JSON.stringify(n));
+  o.rooms.forEach(function (r) { r.wn = waiting(r); r.wait = null; });
+  return o;
+}
+function fail() { bad++; draw(); }
+function tick() {
+  if (document.hidden || !tok) return;
+  var t = today();
+  if (tick.day !== t) { if (!tick.day || cur === tick.day) cur = t; tick.day = t; tick.n = 0; }
+  load(tick.n++ % 20 ? "" : t.slice(0, 7));       // 平常只拿現在的，10 分鐘拿一次整個月
+}
+function start() {
+  $("login").style.display = "none"; $("main").style.display = "";
+  cur = tick.day = today(); tick.n = 0;
+  draw(); tick(); clearInterval(timer); timer = setInterval(tick, 30000);
+}
+function out(msg) { tok = ""; NOW = null; M = {}; put(KEY, null); put(SAVE, null); clearInterval(timer); $("main").style.display = "none"; $("up").textContent = ""; $("login").style.display = "block"; $("lm").textContent = msg || ""; }
+$("login").onsubmit = function (e) {
+  e.preventDefault();
+  var p = $("pw").value.trim(); if (!p) return;
+  $("go").disabled = true; $("lm").textContent = "";
+  ask({ p: p, m: today().slice(0, 7) }, function (r) {
+    $("go").disabled = false;
+    if (r.ok) { $("pw").value = ""; $("pw").blur(); tok = r.t; put(KEY, tok); start(); take(r); tick.n = 1; }
+    else $("lm").textContent = r.err === "lock" ? "錯太多次了，10 分鐘後再試" : "密碼不對";
+  }, function () { $("go").disabled = false; $("lm").textContent = "連不上，請看一下網路"; });
+};
+
+// ---- 畫面 ----
+function waiting(r) { if (!r.wait) return r.wn || 0; var w = 0, c; for (c = 0; c < r.wait.length; c++) if (r.wait[c].s !== 1 && r.wait[c].no !== "Do") w++; return w; }      // 候診＝還沒叫進去的（Do＝純拿藥，不算）
 function draw() {
-  var x = D.days[cur], isT = cur === D.today, d = toDate(cur), h = "", i, r, w, c;
-  $("up").textContent = D.at + " 更新";
-  $("day").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + WEEK[d.getDay()] + (isT ? "（今天）" : "");
-  $("prev").disabled = !D.days[shift(cur, -1)];
-  $("next").disabled = isT;
-  $("total").innerHTML = sum(x) + "<span>人看完</span>";
-  $("ses").innerHTML = "<div>早<b>" + x.m + "</b></div><div>午<b>" + x.a + "</b></div><div>晚<b>" + x.e + "</b></div>";
-  for (i = 0; i < D.rooms.length; i++) {
-    r = D.rooms[i]; w = 0;
-    for (c = 0; c < r.wait.length; c++) if (!r.wait[c].s && r.wait[c].no !== "Do") w++;      // 候診＝還沒叫進去的（Do＝純拿藥，不算）
-    c = x.r && x.r[i];
-    h += '<button class="room' + (isT && i === room ? " on" : "") + '" data-i="' + i + '"><h2>' + esc(r.n) + (isT ? '<span class="w' + (w ? " hot" : "") + '">候診<b>' + w + "</b>人</span>" : "") + "</h2>" +
-      '<div class="s3"><span>早<b>' + (c ? c[0] : "–") + "</b></span><span>午<b>" + (c ? c[1] : "–") + "</b></span><span>晚<b>" + (c ? c[2] : "–") + "</b></span></div></button>";
-  }
-  $("rooms").innerHTML = h;
-  $("list").style.display = isT ? "" : "none";       // 名單只有今天有
-  if (isT) {
-    r = D.rooms[room]; h = "<h3>" + esc(r.n) + "現在的名單</h3>";
-    if (!r.wait.length) h += '<div class="none">現在沒有人在等</div>';
-    for (i = 0; i < r.wait.length; i++) { c = r.wait[i]; h += '<div class="row"><strong>' + esc(c.no) + "</strong><span>" + esc(c.t) + "</span>" + esc(c.n) + (c.s ? '<em class="now">看診中</em>' : c.no === "Do" ? "<em>拿藥</em>" : "<em>等候</em>") + "</div>"; }
+  var t = today(), isT = cur === t, x = dayOf(cur), n = live(), d = toDate(cur), h = "", i, r, w, c, age, late, hr = new Date().getHours();
+  if (NOW) {
+    age = Date.now() / 1000 - NOW.ts; late = !n || age > 360 && hr >= 8 && hr < 22;
+    $("up").innerHTML = n ? NOW.at + " 更新" : "今天還沒有資料";
+    if (late && n) $("up").innerHTML = "資料停在 " + NOW.at + (bad ? "<br>連線不穩" : "<br>藥局電腦沒在傳");
+    $("up").className = "up" + (late && n ? " old" : "");
+  } else { $("up").textContent = bad ? "連不上，再試一次中" : tok ? "讀取中…" : ""; $("up").className = "up" + (bad ? " old" : ""); }
+  $("day").textContent = (d.getFullYear() !== toDate(t).getFullYear() ? d.getFullYear() + "年" : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + WEEK[d.getDay()] + (isT ? "（今天）" : "");
+  $("prev").disabled = !first || cur <= first;
+  $("next").disabled = cur >= t;
+  w = !x && !M[cur.slice(0, 7)];      // 還在讀
+  $("total").innerHTML = w ? "…" : sum(x) + "<span>人看完</span>";
+  x = x || [0, 0, 0, ""];
+  $("ses").innerHTML = ["早", "午", "晚"].map(function (z, q) { return "<div>" + z + "<b>" + (w ? "–" : x[q]) + "</b></div>"; }).join("");
+  $("today").style.display = isT && n ? "" : "none";
+  if (isT && n) {
+    if (room < 0) for (i = 0, c = -1; i < n.rooms.length; i++) if (waiting(n.rooms[i]) > c) { c = waiting(n.rooms[i]); room = i; }      // 一打開先看人最多的那一診
+    for (i = 0; i < n.rooms.length; i++) {
+      r = n.rooms[i]; w = waiting(r); c = r.c;
+      h += '<button class="room' + (i === room ? " on" : "") + '" data-i="' + i + '"><h2>' + esc(r.n) + (r.doc ? "<small>" + esc(r.doc) + "</small>" : "") + '</h2><span class="w' + (w ? " hot" : "") + '">候診<b>' + w + "</b>人</span>" +
+        '<div class="s3"><span>早<b>' + c[0] + "</b></span><span>午<b>" + c[1] + "</b></span><span>晚<b>" + c[2] + "</b></span></div></button>";
+    }
+    $("rooms").innerHTML = h;
+    $("no").textContent = n.no ? "另外 " + n.no + " 人沒記到是哪一診，總數有算進去" : "";
+    r = n.rooms[room]; h = "<h3>" + esc(r.n) + "現在的名單</h3>";
+    if (!r.wait) h += '<div class="none">讀取中…</div>';
+    else if (!r.wait.length) h += '<div class="none">現在沒有人在等</div>';
+    else for (i = 0; i < r.wait.length; i++) { c = r.wait[i]; h += '<div class="row"><strong>' + esc(c.no) + "</strong><span>" + esc(c.t) + "</span>" + esc(c.n) + (c.s ? '<em class="now">看診中</em>' : c.no === "Do" ? "<em>拿藥</em>" : "<em>等候</em>") + "</div>"; }
     $("list").innerHTML = h;
   }
+  drawDocs(x[3]);
   drawMonth(d);
 }
+function drawDocs(s) {
+  var h = '<div class="doc th"><span>各醫師看完</span><i>早</i><i>午</i><i>晚</i><b>合計</b></div>', n = 0;
+  String(s || "").split("；").forEach(function (p) {
+    var m = /^(.+) (\d+)\/(\d+)\/(\d+)$/.exec(p);
+    if (!m) return;
+    n++;
+    h += '<div class="doc"><span>' + esc(m[1]) + "</span>" + [m[2], m[3], m[4]].map(function (v) { return +v ? "<i>" + v + "</i>" : '<i class="z">–</i>'; }).join("") + "<b>" + (+m[2] + +m[3] + +m[4]) + "</b></div>";
+  });
+  $("docs").style.display = n ? "" : "none";
+  $("docs").innerHTML = h;
+}
 function drawMonth(d) {
-  var y = d.getFullYear(), m = d.getMonth(), last = new Date(y, m + 1, 0).getDate(), i, k, v, mx = 1, tot = 0, n = 0, h = "";
-  for (i = 1; i <= last; i++) { v = sum(D.days[key(new Date(y, m, i))]); if (v > mx) mx = v; tot += v; if (v) n++; }
+  var y = d.getFullYear(), m = d.getMonth(), mk = cur.slice(0, 7), last = new Date(y, m + 1, 0).getDate(), i, k, v, mx = 1, tot = 0, full = 0, n = 0, h = "", have = !!M[mk];
+  if (!have) load(mk);
+  for (i = 1; i <= last; i++) { v = sum(dayOf(mk + "-" + pad(i))); if (v > mx) mx = v; tot += v; if (v && mk + "-" + pad(i) !== today()) { n++; full += v; } }
   for (i = 1; i <= last; i++) {
-    k = key(new Date(y, m, i)); v = sum(D.days[k]);
-    h += '<button data-k="' + k + '" class="' + (k === cur ? "on" : "") + '"' + (D.days[k] ? "" : " disabled") + ' aria-label="' + (m + 1) + "月" + i + "日 " + v + '人"><i style="height:' + (v ? Math.max(4, v / mx * 100) : 0) + '%"></i></button>';
+    k = mk + "-" + pad(i); v = sum(dayOf(k));
+    h += '<button data-k="' + k + '" class="' + (k === cur ? "on" : "") + '"' + (v || k === today() ? "" : " disabled") + ' aria-label="' + (m + 1) + "月" + i + "日 " + v + '人"><i style="height:' + (v ? Math.max(4, v / mx * 100) : 0) + '%"></i></button>';
   }
-  $("mt").textContent = (m + 1) + "月每天看診人數";
-  $("ms").innerHTML = "這個月共 <b>" + tot.toLocaleString() + "</b> 人，平均一天 <b>" + (n ? Math.round(tot / n) : 0) + "</b> 人";
+  $("mt").textContent = (y !== new Date().getFullYear() ? y + "年" : "") + (m + 1) + "月每天看診人數";
+  $("mp").disabled = !first || mk <= first.slice(0, 7);
+  $("mn").disabled = mk >= today().slice(0, 7);
+  $("ms").innerHTML = have ? "這個月共 <b>" + tot.toLocaleString() + "</b> 人，平均一天 <b>" + (n ? Math.round(full / n) : 0) + "</b> 人" : "讀取中…";
   $("bars").innerHTML = h;
   $("axis").innerHTML = "<span>1日</span><span>" + Math.ceil(last / 2) + "日</span><span>" + last + "日</span>";
 }
 function up(e, a) { var t = e.target; while (t && t.getAttribute && t.getAttribute(a) === null) t = t.parentNode; return t && t.getAttribute ? t.getAttribute(a) : null; }
-$("prev").onclick = function () { cur = shift(cur, -1); draw(); };
-$("next").onclick = function () { cur = shift(cur, 1); draw(); };
-$("rooms").onclick = function (e) { var i = up(e, "data-i"); if (i !== null && cur === D.today) { room = +i; draw(); } };
-$("bars").onclick = function (e) { var k = up(e, "data-k"); if (k && D.days[k]) { cur = k; draw(); } };
-D = demoData(); cur = D.today; room = 2; draw();
-// 從桌面圖示重新打開時更新畫面
-document.addEventListener("visibilitychange", function () { if (!document.hidden) { var was = cur === D.today; D = demoData(); if (was || !D.days[cur]) cur = D.today; draw(); } });
+function go(k) { var t = today(); cur = k > t ? t : first && k < first ? first : k; draw(); }
+$("prev").onclick = function () { go(shift(cur, -1)); };
+$("next").onclick = function () { go(shift(cur, 1)); };
+$("mp").onclick = function () { var d = toDate(cur); go(key(new Date(d.getFullYear(), d.getMonth(), 0))); };          // 上個月最後一天
+$("mn").onclick = function () { var d = toDate(cur); go(key(new Date(d.getFullYear(), d.getMonth() + 2, 0))); };      // 下個月最後一天
+$("rooms").onclick = function (e) { var i = up(e, "data-i"); if (i !== null) { room = +i; draw(); } };
+$("bars").onclick = function (e) { var k = up(e, "data-k"); if (k) go(k); };
+document.addEventListener("visibilitychange", function () { if (!document.hidden && tok) { draw(); tick(); } });      // 從桌面圖示重新打開馬上更新
+
+function demo() {        // 假資料
+  var t = today(), i, k, x, m, a, e, f = function (n, q) { return Math.round(n * q); };
+  for (i = 0; i < 62; i++) {
+    k = shift(t, -i); x = Math.abs(Math.sin((toDate(k).getDate() * 7 + i * 13) * 1.7)); m = 85 + f(x, 55); a = 50 + f((x * 10) % 1, 35); e = 70 + f((x * 100) % 1, 50);
+    (M[k.slice(0, 7)] = M[k.slice(0, 7)] || {})[k] = [m, a, e, "甲醫師 " + f(m, .6) + "/0/" + f(e, .5) + "；乙醫師 " + (m - f(m, .6)) + "/" + f(a, .5) + "/0；丙醫師 0/" + (a - f(a, .5)) + "/" + (e - f(e, .5))];
+    first = k;
+  }
+  x = M[t.slice(0, 7)][t];
+  NOW = { at: pad(new Date().getHours()) + ":" + pad(new Date().getMinutes()), ts: Date.now() / 1000, today: t, d: x.slice(0, 3), x: x[3], no: 0, rooms: [
+    { n: "1診", doc: "甲醫師", c: [40, 20, 30], wait: [{ no: "19", t: "20:21", n: "王小明", s: 1 }, { no: "22", t: "20:30", n: "李小華", s: 0 }] }, { n: "2診", doc: "", c: [0, 0, 0], wait: [] },
+    { n: "3診", doc: "乙醫師", c: [38, 25, 33], wait: [{ no: "15", t: "20:12", n: "陳大文", s: 1 }, { no: "24", t: "20:19", n: "張小寶", s: 0 }, { no: "0", t: "20:26", n: "黃小玲", s: 0 }, { no: "Do", t: "20:33", n: "吳小強", s: 0 }] }, { n: "4診", doc: "", c: [0, 0, 0], wait: [] }] };
+  $("demo").style.display = ""; $("main").style.display = ""; cur = t; draw();
+}
+(function () {
+  if (!API) { demo(); return; }
+  tok = get(KEY) || "";
+  if (!tok) { out(""); return; }
+  try { var s = JSON.parse(get(SAVE) || "null"); if (s && s.now && s.now.today === today()) { NOW = s.now; first = s.first; M[s.m] = s.days; } } catch (e) {}
+  start();
+})();
 </script>
 </body>
 </html>
