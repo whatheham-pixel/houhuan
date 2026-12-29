@@ -206,7 +206,7 @@ $("login").onsubmit = function (e) {
 };
 
 // ---- 畫面 ----
-function waiting(r) { if (!r.wait) return r.wn || 0; var w = 0, c; for (c = 0; c < r.wait.length; c++) if (r.wait[c].s !== 1 && r.wait[c].no !== "Do") w++; return w; }      // 候診＝還沒叫進去的（Do＝純拿藥，不算）
+function waiting(r) { if (!r.wait) return r.wn || 0; var w = 0, c; for (c = 0; c < r.wait.length; c++) if (r.wait[c].no !== "Do") w++; return w; }      // 候診＝還在等的＋正在看的（Do＝純拿藥，不算）
 function draw() {
   var t = today(), isT = cur === t, x = dayOf(cur), n = live(), d = toDate(cur), h = "", i, r, w, c, age, late, hr = new Date().getHours();
   if (NOW) {
