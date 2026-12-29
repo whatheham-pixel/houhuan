@@ -243,12 +243,14 @@ function draw() {
   drawWho();
 }
 function drawWho() {
-  var h = "<h3>目前登入的人</h3>", i, u, d;
-  $("who").style.display = WHO && WHO.length ? "" : "none";
+  var h = "<h3>目前登入的人</h3>", i, u, d, n = 0;
   for (i = 0; WHO && i < WHO.length; i++) {
     u = WHO[i]; d = new Date(u.at);
+    if (u.n === "123") continue;      // 名字打 123 登入的不列出來
+    n++;
     h += '<button class="who" data-w="' + esc(u.i) + '"><span>' + (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "</span>" + esc(u.n) + (u.me ? "<em>這支手機</em>" : "") + "</button>";
   }
+  $("who").style.display = n ? "" : "none";
   $("who").innerHTML = h;
 }
 function drawDocs(s) {
