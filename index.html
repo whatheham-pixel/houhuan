@@ -212,7 +212,7 @@ function draw() {
   if (NOW) {
     age = Date.now() / 1000 - NOW.ts; late = !n || age > 360 && hr >= 8 && hr < 22;
     $("up").innerHTML = n ? NOW.at + " 更新" : "今天還沒有資料";
-    if (late && n) $("up").innerHTML = "資料停在 " + NOW.at + (bad ? "<br>連線不穩" : "<br>藥局電腦沒在傳");
+    if (late && n) $("up").innerHTML = "資料停在 " + NOW.at;
     $("up").className = "up" + (late && n ? " old" : "");
   } else { $("up").textContent = bad ? "連不上，再試一次中" : tok ? "讀取中…" : ""; $("up").className = "up" + (bad ? " old" : ""); }
   $("day").textContent = (d.getFullYear() !== toDate(t).getFullYear() ? d.getFullYear() + "年" : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日 星期" + WEEK[d.getDay()] + (isT ? "（今天）" : "");
