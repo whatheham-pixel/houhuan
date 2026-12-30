@@ -90,12 +90,9 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .card { background: var(--card); border-radius: 18px; padding: 14px 16px; margin-top: 12px; }
 .card h3 { font-size: 16px; margin-bottom: 6px; }
 .row { display: flex; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); font-size: 19px; }
-.row span { flex: none; width: 56px; color: var(--sub); font-size: 16px; }
+.row span { width: 64px; color: var(--sub); font-size: 16px; }
 .row strong { min-width: 46px; font-size: 20px; }
-.row em { flex: none; margin-left: auto; font-style: normal; font-size: 15px; color: var(--sub); }
-.row i { flex: none; margin-left: auto; padding-left: 8px; font-style: normal; font-size: 17px; }
-.row i + em { margin-left: 0; width: 60px; text-align: right; }
-#list h3 small { float: right; margin-right: 60px; font-size: 14px; font-weight: 500; color: var(--sub); }
+.row em { margin-left: auto; font-style: normal; font-size: 15px; color: var(--sub); }
 .row em.now { color: var(--hotText); font-weight: 700; }
 .none { color: var(--sub); font-size: 16px; padding: 8px 0 4px; }
 .bars { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 10px; }
@@ -129,7 +126,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 "use strict";
 // 資料從 Google Script 拿（要密碼）。這個檔案裡沒有任何名字、人數或密碼。API 空白＝看假資料的測試畫面。
 //   now  = { at:"20:41", ts:秒, today:"2026-12-24", d:[早,午,晚], x:"醫師 早/午/晚；…", no:沒記到診間的人數,
-//            rooms:[{ n:"1診", doc:"醫師", c:[早,午,晚], wait:[{ no:"23", t:"20:12", n:"名字", c:"0012", s:1 }] }] }     no 照掛號系統寫（0、Do 也照寫）、s=1 看診中
+//            rooms:[{ n:"1診", doc:"醫師", c:[早,午,晚], wait:[{ no:"23", t:"20:12", n:"名字", s:1 }] }] }     no 照掛號系統寫（0、Do 也照寫）、s=1 看診中
 //   who  = [{ i:編號, n:"名字", at:登入時間, me:1=這支手機 }]
 //   days = { "2026-12-23":[早,午,晚,"醫師 早/午/晚；…"] }     一次拿一個月
 var API = "https://script.google.com/macros/s/AKfycbwABetlppDHnVTUAjGZNfUuejEuznprSqYvUGwMpTp29szRUv6wzi4afoWzaqpfPQjO/exec";
@@ -211,7 +208,7 @@ $("login").onsubmit = function (e) {
 // ---- 畫面 ----
 function waiting(r) { if (!r.wait) return r.wn || 0; var w = 0, c; for (c = 0; c < r.wait.length; c++) if (r.wait[c].no !== "Do") w++; return w; }      // 候診＝還在等的＋正在看的（Do＝純拿藥，不算）
 function draw() {
-  var t = today(), isT = cur === t, x = dayOf(cur), n = live(), d = toDate(cur), h = "", i, k, r, w, c, age, late, hr = new Date().getHours();
+  var t = today(), isT = cur === t, x = dayOf(cur), n = live(), d = toDate(cur), h = "", i, r, w, c, age, late, hr = new Date().getHours();
   if (NOW) {
     age = Date.now() / 1000 - NOW.ts; late = !n || age > 360 && hr >= 8 && hr < 22;
     $("up").innerHTML = n ? NOW.at + " 更新" : "今天還沒有資料";
@@ -235,11 +232,10 @@ function draw() {
     }
     $("rooms").innerHTML = h;
     $("no").textContent = n.no ? "另外 " + n.no + " 人沒記到是哪一診，總數有算進去" : "";
-    r = n.rooms[room]; k = (r.wait || []).some(function (c) { return c.c; });      // 有卡號才多一欄
-    h = "<h3>" + (k ? "<small>卡號</small>" : "") + esc(r.n) + "現在的名單</h3>";
+    r = n.rooms[room]; h = "<h3>" + esc(r.n) + "現在的名單</h3>";
     if (!r.wait) h += '<div class="none">讀取中…</div>';
     else if (!r.wait.length) h += '<div class="none">現在沒有人在等</div>';
-    else for (i = 0; i < r.wait.length; i++) { c = r.wait[i]; h += '<div class="row"><strong>' + esc(c.no) + "</strong><span>" + esc(c.t) + "</span>" + esc(c.n) + (k ? "<i>" + esc(c.c || "") + "</i>" : "") + (c.s ? '<em class="now">看診中</em>' : c.no === "Do" ? "<em>拿藥</em>" : "<em>等候</em>") + "</div>"; }
+    else for (i = 0; i < r.wait.length; i++) { c = r.wait[i]; h += '<div class="row"><strong>' + esc(c.no) + "</strong><span>" + esc(c.t) + "</span>" + esc(c.n) + (c.s ? '<em class="now">看診中</em>' : c.no === "Do" ? "<em>拿藥</em>" : "<em>等候</em>") + "</div>"; }
     $("list").innerHTML = h;
   }
   drawDocs(x[3]);
@@ -323,8 +319,8 @@ function demo() {        // 假資料
   }
   x = M[t.slice(0, 7)][t];
   NOW = { at: pad(new Date().getHours()) + ":" + pad(new Date().getMinutes()), ts: Date.now() / 1000, today: t, d: x.slice(0, 3), x: x[3], no: 0, rooms: [
-    { n: "1診", doc: "甲醫師", c: [40, 20, 30], wait: [{ no: "19", t: "20:21", n: "王小明", c: "0012", s: 1 }, { no: "22", t: "20:30", n: "李小華", c: "0007", s: 0 }] }, { n: "2診", doc: "", c: [0, 0, 0], wait: [] },
-    { n: "3診", doc: "乙醫師", c: [38, 25, 33], wait: [{ no: "15", t: "20:12", n: "陳大文", c: "0031", s: 1 }, { no: "24", t: "20:19", n: "張小寶", c: "0104", s: 0 }, { no: "0", t: "20:26", n: "黃小玲", c: "0009", s: 0 }, { no: "Do", t: "20:33", n: "吳小強", s: 0 }] }, { n: "4診", doc: "", c: [0, 0, 0], wait: [] }] };
+    { n: "1診", doc: "甲醫師", c: [40, 20, 30], wait: [{ no: "19", t: "20:21", n: "王小明", s: 1 }, { no: "22", t: "20:30", n: "李小華", s: 0 }] }, { n: "2診", doc: "", c: [0, 0, 0], wait: [] },
+    { n: "3診", doc: "乙醫師", c: [38, 25, 33], wait: [{ no: "15", t: "20:12", n: "陳大文", s: 1 }, { no: "24", t: "20:19", n: "張小寶", s: 0 }, { no: "0", t: "20:26", n: "黃小玲", s: 0 }, { no: "Do", t: "20:33", n: "吳小強", s: 0 }] }, { n: "4診", doc: "", c: [0, 0, 0], wait: [] }] };
   WHO = [{ i: "a", n: "王小明", at: Date.now() - 9e7, me: 0 }, { i: "b", n: "李小華", at: Date.now(), me: 1 }];
   $("demo").style.display = ""; $("main").style.display = ""; cur = t; draw();
 }
