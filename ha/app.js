@@ -72,12 +72,13 @@ function search(q){
 var EX="藥局沒有這個藥，開外籤專用";
 function sub(o){var a=[];if(o.z)a.push(h(o.z));if(o.i)a.push(h(o.i)+(o.s?" "+h(o.s):""));return a.join("<br>")}
 function cs(c,w,m){c=String(c);return Math.min(m,Math.floor(w/(c.length*.43)))}
+function more(o,w){return String(o.a||"").split("、").filter(Boolean).map(function(c){return"<i"+(w?" style='font-size:"+cs(c,w,20)+"px'":"")+">"+h(c)+"</i>"}).join("")}
 function row(x,o2){var o=x.o,s=sub(o);
  if(x.k==="stop")s="<em>沒在開了"+(o.w?"，現在開 "+h(o.w):"")+"</em>"+(s?"<br>"+s:"");
  else if(x.k==="rare")s="<em>很少開</em>"+(o.l?"，上次 "+h(o.l):"")+(s?"<br>"+s:"");
  if(o.m)s+=(s?"<br>":"")+h(o.m);
  if(o.x)s="<strong class='ex'>"+EX+"</strong>"+s;
- return"<div class='row"+(x.k==="stop"?" off":"")+"'><button data-c='"+h(o.c)+"'><span class='code' style='font-size:"+cs(o.c,92,32)+"px'>"+h(o.c)+"</span><span class='tx'><b>"+h(o.n)+"</b><small>"+s+"</small></span></button>"+
+ return"<div class='row"+(x.k==="stop"?" off":"")+"'><button data-c='"+h(o.c)+"'><span class='code' style='font-size:"+cs(o.c,92,32)+"px'>"+h(o.c)+more(o,92)+"</span><span class='tx'><b>"+h(o.n)+"</b><small>"+s+"</small></span></button>"+
   (admin&&x.k!=="main"?"<button class='back' data-mv='"+h(o.c)+"'>移回</button>":"")+"</div>"}
 function hd(t,n,low){return"<h2 class='hd"+(low?" low":"")+"'>"+h(t)+(n==null?"":"<i>"+n+"</i>")+"</h2>"}
 var CH="<p class='ch'><span>院內代碼</span><span>藥名</span></p>";
@@ -110,7 +111,7 @@ function draw(){
    var t=r.r[0],o=t.o,rest=r.r;
    if(t.k!=="stop"&&(r.exact||r.r.length<=12||view.q.length>2)&&!TALK[nz(view.q)]){
     rest=r.r.slice(1);
-    s+="<button class='best' data-c='"+h(o.c)+"'><span class='lb'>院內代碼</span><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,84px)'>"+h(o.c)+"</span><b>"+h(o.n)+"</b>"+(o.x?"<strong class='ex'>"+EX+"</strong>":"")+"<small>"+(o.a?"也可以打 "+h(o.a)+"<br>":"")+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
+    s+="<button class='best' data-c='"+h(o.c)+"'><span class='lb'>院內代碼</span><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,84px)'>"+h(o.c)+"</span>"+(o.a?"<span class='code mo'>"+more(o)+"</span>":"")+"<b>"+h(o.n)+"</b>"+(o.x?"<strong class='ex'>"+EX+"</strong>":"")+"<small>"+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
    s+=groups(rest)}
  }else if(view.k==="g"){r=X.filter(function(x){return x.o.g===view.g}).sort(use);s=groups(r,view.g)}
  else if(view.k==="rare"||view.k==="stop"||view.k==="todo"){
@@ -130,7 +131,7 @@ function card(code,pt){
  var m=document.createElement("canvas").getContext("2d");m.font="900 100px Code";
  var fs=Math.min(W/m.measureText(o.c).width*100,120);
  s="<div class='in'><div class='up'><div class='bar'><span>"+h(x.k==="main"?o.g:(x.k==="stop"||x.k==="todo"?ZH[x.k]:"很少開，"+(o.g||"")))+"</span><button class='x' data-x aria-label='關掉'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"+
-  "<span class='lb'>院內代碼</span><span class='code' style='font-size:"+Math.floor(fs)+"px'>"+h(o.c)+"</span>"+(o.a?"<p>一樣的藥，院內代碼也可以打"+o.a.split("、").map(function(a){return"<span>"+h(a)+"</span>"}).join("")+"</p>":"")+"</div>"+(o.x?"<p class='exb'>"+EX+"</p>":"")+"<div class='dn'>"+
+  "<span class='lb'>院內代碼</span><span class='code' style='font-size:"+Math.floor(fs)+"px'>"+h(o.c)+"</span>"+(o.a?"<p>一樣的藥，院內代碼也可以打&ensp;"+o.a.split("、").map(function(a){return"<span>"+h(a)+"</span>"}).join("")+"</p>":"")+"</div>"+(o.x?"<p class='exb'>"+EX+"</p>":"")+"<div class='dn'>"+
   "<h2>"+h(o.n)+"</h2>"+(o.z?"<p class='z'>"+h(o.z)+"</p>":"")+(o.i?"<p class='ing'>"+h(o.i)+(o.s?"<span>"+h(o.s)+"</span>":"")+"</p>":"");
  if(x.k==="stop"){var n=(String(o.w||"").match(/^[^（(、\s]+/)||[""])[0],nx=byCode[n];
   s+="<p class='stopn'>沒在開了。"+(o.w?"現在開 "+(nx?"<button data-c='"+h(nx.o.c)+"'>"+h(o.w)+"</button>":h(o.w)):"")+"</p>"}
@@ -141,7 +142,7 @@ function card(code,pt){
  if(admin)s+=manage(x);
  same=p.length?X.filter(function(y){if(y===x)return false;var q=parts(y.o.i);return q.some(function(a){return p.indexOf(a)>=0})}):[];
  same.sort(function(a,b){return(a.k==="stop")-(b.k==="stop")||b.use-a.use});
- if(same.length)s+="<h3>有一樣的成份</h3><div class='same'>"+same.slice(0,12).map(function(y){return"<button data-c='"+h(y.o.c)+"'><span class='code' style='font-size:"+cs(y.o.c,96,29)+"px'>"+h(y.o.c)+"</span><span>"+h(y.o.n)+(y.o.x?"<strong class='ex'>"+EX+"</strong>":"")+"<small>"+h(y.o.i)+" "+h(y.o.s||"")+(y.k==="main"?"":"，"+ZH[y.k])+"</small></span></button>"}).join("")+"</div>";
+ if(same.length)s+="<h3>有一樣的成份</h3><div class='same'>"+same.slice(0,12).map(function(y){return"<button data-c='"+h(y.o.c)+"'><span class='code' style='font-size:"+cs(y.o.c,96,29)+"px'>"+h(y.o.c)+more(y.o,96)+"</span><span>"+h(y.o.n)+(y.o.x?"<strong class='ex'>"+EX+"</strong>":"")+"<small>"+h(y.o.i)+" "+h(y.o.s||"")+(y.k==="main"?"":"，"+ZH[y.k])+"</small></span></button>"}).join("")+"</div>";
  C.style.cssText="--x:"+(pt?pt[0]:innerWidth/2)+"px;--y:"+(pt?pt[1]:innerHeight/2)+"px";
  C.innerHTML=s+"</div></div>";C.hidden=false;C.scrollTop=0;
  if(pt){C.classList.remove("open");void C.offsetWidth;C.classList.add("open")}
