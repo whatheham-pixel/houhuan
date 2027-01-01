@@ -3,25 +3,13 @@
 var API="";
 if(location.hostname==="localhost")API="http://localhost:8787";
 var $=function(i){return document.getElementById(i)},KEY="ha.v1";
-var D=null,X=[],byCode={},admin=false,view={k:"home"},busy=0,pit=null,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var D=null,X=[],byCode={},admin=false,view={k:"home"},busy=0;
 var ZH={main:"藥品表",rare:"很少開",stop:"沒在開了",todo:"待整理"};
 function h(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
 
-// 每一類一顆膠囊：左色、右色、堆裡寫的短名
-var CAP=[
-["管制","#4B2A8C","#F4B8D4","管制藥"],["藥水","#F58FB3","#FFF3E2","藥水"],["抗生素","#E23B2E","#FFC928","抗生素"],["藥膏","#BFE8D6","#FFFFFF","藥膏"],
-["鼻噴","#8FD0FF","#FFFFFF","鼻噴"],["吸入","#2C7BE5","#CFE6FF","吸入"],["眼耳口","#FFFFFF","#1E8F7A","眼、耳"],["血脂","#FFC928","#F4792B","血脂"],
-["血糖","#1F4FD8","#FFFFFF","血糖"],["血壓","#D5281B","#FFFFFF","血壓"],["循環","#8E1B2C","#F7B5A6","循環"],["腸胃","#FFE27A","#2F8F5B","腸胃"],
-["止痛","#FFFFFF","#E23B2E","止痛"],["鼻水","#B8E34B","#FFFFFF","鼻水"],["咳嗽","#F4792B","#FFF3E2","咳嗽"],["氣喘","#0F2F66","#8FD0FF","氣喘"],
-["類固醇","#FFD9E4","#D2306E","類固醇"],["流感","#FFF3A8","#8C8F98","流感"],["甲狀腺","#F7B5A6","#FFFFFF","甲狀腺"],["痛風","#7A4B2A","#F3D9B1","痛風"],
-["攝護腺","#9FB6C9","#14324A","攝護腺"],["頭暈","#C7B2FF","#FFFFFF","頭暈"],["神經病","#C7B2FF","#4B2A8C","神經病"],["維他命","#FF9A1F","#FFE27A","維他命"],
-["戒煙","#C9CED1","#2A2F33","戒菸"],["其他","#FFFFFF","#C9CED1","其他"]];
-function cap(g){g=g||"";for(var i=0;i<CAP.length;i++)if(g.indexOf(CAP[i][3])===0)return CAP[i];
- for(i=0;i<CAP.length;i++)if(g.indexOf(CAP[i][3])>=0)return CAP[i];return[g.slice(0,4)||"？","#FFFFFF","#C9CED1",g]}
-function tone(c){var n=parseInt(c.slice(1),16),f=function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},
- L=.2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255);return(L+.05)/.065>1.05/(L+.05)?"#12211B":"#FFFFFF"}
-function vars(c){return"--a:"+c[1]+";--b:"+c[2]+";--ta:"+tone(c[1])+";--tb:"+tone(c[2])}
-
+// 首頁目錄：大類 → 分類（用名字開頭認，認不出來的放「其他」）
+var GRP=[["呼吸",["鼻水","鼻噴","咳嗽","氣喘","吸入","藥水"]],["感染",["抗生素","抗病毒"]],["慢性病",["血壓","血脂","血糖","血液","痛風","甲狀腺","攝護腺"]],["腸胃止痛",["腸胃","退燒止痛","類固醇"]],["神經",["神經病","頭暈","管制"]],["外用",["藥膏","眼"]],["其他",["維他命","戒菸","其他"]]];
+var SHORT={"鼻水":"鼻水","鼻噴":"鼻噴","咳嗽":"咳嗽","氣喘":"氣喘","吸入":"吸入","抗病毒":"流感、病毒","血壓":"血壓","血液":"循環","腸胃":"腸胃","退燒止痛":"止痛、肌鬆","類固醇":"類固醇","頭暈":"頭暈","藥膏":"藥膏","眼":"眼耳口","維他命":"維他命"};
 // ---------- 找藥 ----------
 // 平常講的話 → 分類（@）或成份
 var TALK={
@@ -83,11 +71,11 @@ function search(q){
 // ---------- 畫面 ----------
 function sub(o){var a=[];if(o.z)a.push(h(o.z));if(o.i)a.push(h(o.i)+(o.s?" "+h(o.s):""));return a.join("<br>")}
 function cs(c,w,m){c=String(c);return Math.min(m,Math.floor(w/(c.length*.43)))}
-function row(x,o2){var o=x.o,c=cap(o.g),s=sub(o);
+function row(x,o2){var o=x.o,s=sub(o);
  if(x.k==="stop")s="<em>沒在開了"+(o.w?"，現在開 "+h(o.w):"")+"</em>"+(s?"<br>"+s:"");
  else if(x.k==="rare")s="<em>很少開</em>"+(o.l?"，上次 "+h(o.l):"")+(s?"<br>"+s:"");
  if(o.m)s+=(s?"<br>":"")+h(o.m);
- return"<div class='row"+(x.k==="stop"?" off":"")+"'><button data-c='"+h(o.c)+"'><span class='pill' style='"+vars(c)+"'></span><span class='code' style='font-size:"+cs(o.c,92,32)+"px'>"+h(o.c)+"</span><span class='tx'><b>"+h(o.n)+"</b><small>"+s+"</small></span></button>"+
+ return"<div class='row"+(x.k==="stop"?" off":"")+"'><button data-c='"+h(o.c)+"'><span class='code' style='font-size:"+cs(o.c,92,32)+"px'>"+h(o.c)+"</span><span class='tx'><b>"+h(o.n)+"</b><small>"+s+"</small></span></button>"+
   (admin&&x.k!=="main"?"<button class='back' data-mv='"+h(o.c)+"'>移回</button>":"")+"</div>"}
 function hd(t,n,low){return"<h2 class='hd"+(low?" low":"")+"'>"+h(t)+(n==null?"":"<i>"+n+"</i>")+"</h2>"}
 function groups(r,t){var g={main:[],rare:[],stop:[],todo:[]},s="";r.forEach(function(x){g[x.k].push(x)});
@@ -98,27 +86,26 @@ function groups(r,t){var g={main:[],rare:[],stop:[],todo:[]},s="";r.forEach(func
 function draw(){
  var app=$("app"),L=$("list"),home=view.k==="home";
  document.documentElement.classList.toggle("admin",admin);
- document.querySelector("meta[name=theme-color]").content=admin?"#B3261A":"#00593F";
+ document.querySelector("meta[name=theme-color]").content=admin?"#A8201A":"#FFFFFF";
  app.classList.toggle("listing",!home);$("pit").hidden=!home;L.hidden=home;$("clr").hidden=home;$("q").placeholder=home?"代碼、藥名、成份、什麼都行":"再找一個";
  $("adm").hidden=!admin;
  if(D){
   $("alert").hidden=!D.warn;$("alert").textContent=D.warn||"";
-  $("say").innerHTML=admin?"<b>管理中</b>改了什麼都會記下來，<br>也都能復原":"<b>"+D.L.main.length+"</b>種藥現在有在開<br>"+(D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新");
+  $("say").innerHTML="<b>"+D.L.main.length+"</b><span>種藥現在有在開<br>"+(admin?"管理中，改錯都能復原":D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新")+"</span>";
   if(admin)$("adm").innerHTML="<button data-v='add'>新增藥</button><button data-v='err'>勘誤<i>"+D.err.length+"</i></button><button data-v='todo'>待整理<i>"+D.L.todo.length+"</i></button><button data-v='rare'>很少開<i>"+D.L.rare.length+"</i></button><button data-v='stop'>沒在開<i>"+D.L.stop.length+"</i></button><button data-v='log'>修改紀錄</button><button class='out' data-v='out'>離開管理</button>";
- }else $("say").innerHTML=busy?"藥倒出來中":"";
+ }else $("say").innerHTML=busy?"<span>正在拿藥品表</span>":"";
  if(home){if(D)pour();return}
- if(pit)pit.stop();
  var s="",r;
  if(!D)s="<div class='none'><b>還沒拿到藥品表</b>連上網路後再開一次。</div>";
  else if(view.k==="q"){
   r=search(view.q);
-  if(!r.r.length)s="<div class='none'><b>蛤？找不到「"+h(view.q)+"」</b>少打幾個字，或換成份、中文名試試。</div>";
+  if(!r.r.length)s="<div class='none'><b>找不到「"+h(view.q)+"」</b>少打幾個字，或換成份、中文名試試。</div>";
   else{
    if(r.loose)s+="<div class='none' style='padding:16px 16px 12px'>沒有「"+h(view.q)+"」，是不是這個？</div>";
    var t=r.r[0],o=t.o,rest=r.r;
    if(t.k!=="stop"&&(r.exact||r.r.length<=12||view.q.length>2)&&!TALK[nz(view.q)]){
     rest=r.r.slice(1);
-    s+="<button class='best' data-c='"+h(o.c)+"' style='"+vars(cap(o.g))+"'><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,118px)'>"+h(o.c)+"</span><b>"+h(o.n)+"</b><small>"+(o.a?"也可以打 "+h(o.a)+"<br>":"")+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
+    s+="<button class='best' data-c='"+h(o.c)+"'><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,84px)'>"+h(o.c)+"</span><b>"+h(o.n)+"</b><small>"+(o.a?"也可以打 "+h(o.a)+"<br>":"")+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
    s+=groups(rest)}
  }else if(view.k==="g"){r=X.filter(function(x){return x.o.g===view.g}).sort(use);s=groups(r,view.g)}
  else if(view.k==="rare"||view.k==="stop"||view.k==="todo"){
@@ -132,9 +119,9 @@ function use(a,b){return b.use-a.use}
 function parts(i){return String(i||"").toLowerCase().split(/\s*\+\s*|、/).map(function(s){return s.replace(/\(.*?\)/g,"").trim()}).filter(function(s){return s.length>3})}
 function card(code,pt){
  var x=byCode[code],C=$("card"),was=C.hidden;if(!x){C.hidden=true;return}
- var o=x.o,c=cap(o.g),W=Math.min(innerWidth,620)-40,s,p=parts(o.i),same;
+ var o=x.o,W=Math.min(innerWidth,620)-40,s,p=parts(o.i),same;
  var m=document.createElement("canvas").getContext("2d");m.font="900 100px Code";
- var fs=Math.min(W/m.measureText(o.c).width*100,innerHeight*.3,260);
+ var fs=Math.min(W/m.measureText(o.c).width*100,120);
  s="<div class='in'><div class='up'><div class='bar'><span>"+h(x.k==="main"?o.g:(x.k==="stop"||x.k==="todo"?ZH[x.k]:"很少開，"+(o.g||"")))+"</span><button class='x' data-x aria-label='關掉'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"+
   "<span class='code' style='font-size:"+Math.floor(fs)+"px'>"+h(o.c)+"</span>"+(o.a?"<p>一樣的藥，也可以打"+o.a.split("、").map(function(a){return"<span>"+h(a)+"</span>"}).join("")+"</p>":"")+"</div><div class='dn'>"+
   "<h2>"+h(o.n)+"</h2>"+(o.z?"<p class='z'>"+h(o.z)+"</p>":"")+(o.i?"<p class='ing'>"+h(o.i)+(o.s?"<span>"+h(o.s)+"</span>":"")+"</p>":"");
@@ -148,7 +135,7 @@ function card(code,pt){
  same=p.length?X.filter(function(y){if(y===x)return false;var q=parts(y.o.i);return q.some(function(a){return p.indexOf(a)>=0})}):[];
  same.sort(function(a,b){return(a.k==="stop")-(b.k==="stop")||b.use-a.use});
  if(same.length)s+="<h3>有一樣的成份</h3><div class='same'>"+same.slice(0,12).map(function(y){return"<button data-c='"+h(y.o.c)+"'><span class='code' style='font-size:"+cs(y.o.c,96,29)+"px'>"+h(y.o.c)+"</span><span>"+h(y.o.n)+"<small>"+h(y.o.i)+" "+h(y.o.s||"")+(y.k==="main"?"":"，"+ZH[y.k])+"</small></span></button>"}).join("")+"</div>";
- C.style.cssText=vars(c)+";--x:"+(pt?pt[0]:innerWidth/2)+"px;--y:"+(pt?pt[1]:innerHeight/2)+"px";
+ C.style.cssText="--x:"+(pt?pt[0]:innerWidth/2)+"px;--y:"+(pt?pt[1]:innerHeight/2)+"px";
  C.innerHTML=s+"</div></div>";C.hidden=false;C.scrollTop=0;
  if(pt){C.classList.remove("open");void C.offsetWidth;C.classList.add("open")}
  if(was||pt)C.focus({preventScroll:true})}
@@ -164,7 +151,7 @@ addEventListener("popstate",function(e){var s=e.state||{v:{k:"home"}};view=s.v;c
 function home(){$("q").value="";$("q").blur();if(view.k!=="home")nav({k:"home"})}
 $("q").addEventListener("input",function(){var q=this.value;if(!q.trim()){if(view.k!=="home")nav({k:"home"},view.k==="q");return}nav({k:"q",q:q.trim()},view.k==="q")});
 $("find").addEventListener("submit",function(e){e.preventDefault();$("q").blur()});
-$("clr").onclick=home;$("mini").onclick=home;
+$("clr").onclick=home;
 $("list").addEventListener("scroll",function(){if(document.activeElement===$("q")&&this.scrollTop>30)$("q").blur()},{passive:true});
 $("list").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
  if(b.dataset.mv)return bring(byCode[b.dataset.mv]);
@@ -179,61 +166,21 @@ $("adm").onclick=function(e){var b=e.target.closest("button");if(!b)return;var v
  if(v==="out"){admin=false;home();draw();say("離開管理");return}
  nav({k:v},view.k!=="home")};
 
-// ---------- 標題點 5 下 ----------
+// ---------- 數字點 4 下進管理 ----------
 var taps=[];
-$("ha").addEventListener("click",function(){
- var n=Date.now(),a=$("ha");taps=taps.filter(function(t){return n-t<2500});taps.push(n);
- a.classList.remove("hit");void a.offsetWidth;a.classList.add("hit");if(pit)pit.kick(taps.length);
- if(taps.length>=5){taps=[];admin=!admin;draw();say(admin?"管理員模式。點任何一個藥就能改":"離開管理")}});
+$("say").addEventListener("click",function(e){if(!D||!e.target.closest("b"))return;
+ var n=Date.now();taps=taps.filter(function(t){return n-t<2000});taps.push(n);
+ if(taps.length>=4){taps=[];admin=!admin;draw();say(admin?"管理員模式。點任何一個藥就能改":"離開管理")}});
 
-// ---------- 膠囊堆 ----------
 function pour(){
- var P=$("pit"),list=D.cats.map(function(g){return{g:g,c:cap(g),n:X.filter(function(x){return x.k==="main"&&x.o.g===g}).length}});
- list.push({v:"rare",c:["很少開","#FFFFFF","#FFFFFF"]},{v:"stop",c:["沒在開","#2A2F33","#2A2F33"]});
- var sig=JSON.stringify(list)+P.clientWidth+"x"+P.clientHeight;
- if(pit&&pit.sig===sig){pit.start();return}
- if(pit)pit.stop();pit=null;
- var W=P.clientWidth,H=P.clientHeight;if(!W)return;
- var ht=40;P.style.setProperty("--h","40px");P.style.setProperty("--k",1);
- P.innerHTML=list.map(function(l){return"<button class='cap' style='"+vars(l.c)+"' "+(l.v?"data-v='"+l.v+"'":"data-g='"+h(l.g)+"'")+" aria-label='"+h(l.g||ZH[l.v])+"'><span aria-hidden='true'>"+h(l.c[0])+"</span><span aria-hidden='true'>"+h(l.c[0])+"</span></button>"}).join("");
- P.classList.remove("flat");
- var els=[].slice.call(P.children),area=els.reduce(function(a,e){return a+e.offsetWidth*ht},0),kk=Math.max(1,Math.min(1.5,Math.sqrt(W*H*.56/area)));
- if(calm||!window.Matter||H<220||area>W*H*.8){P.classList.add("flat");pit={sig:sig,stop:function(){},start:function(){},kick:function(){}};return}
- ht=Math.round(40*kk);P.style.setProperty("--h",ht+"px");P.style.setProperty("--k",kk.toFixed(3));pit=physics(P,els,W,H,ht);pit.sig=sig}
-function physics(P,els,W,H,ht){
- var M=Matter,E=M.Engine.create({enableSleeping:true}),B=M.Bodies,w=M.World,on=false,raf=0,last=0,acc=0,sb=parseFloat(getComputedStyle($("app")).getPropertyValue("padding-bottom"))||0,
-  wall={isStatic:true,friction:.3},T=200,floor=H-Math.max(8,sb);
- E.gravity.y=1.15;E.positionIterations=8;
- w.add(E.world,[B.rectangle(W/2,floor+T/2,W+2*T,T,wall),B.rectangle(-T/2,0,T,H*8,wall),B.rectangle(W+T/2,0,T,H*8,wall)]);
- var order=els.map(function(_,i){return i}).sort(function(){return Math.random()-.5}),b=[];
- order.forEach(function(i,k){var e=els[i],wd=e.offsetWidth,x=wd/2+8+Math.random()*Math.max(1,W-wd-16);
-  var y=M.Body.create({position:{x:x,y:-40-k*26},vertices:stad(wd,ht),restitution:.32,friction:.25,frictionAir:.012,density:.0012,angle:(Math.random()-.5)*1.1,sleepThreshold:40});
-  y.el=e;y.w2=wd/2;b.push(y)});
- w.add(E.world,b);
- M.Events.on(E,"beforeUpdate",function(){b.forEach(function(y){if(!y.isSleeping)M.Body.setAngularVelocity(y,(y.angularVelocity-Math.sin(y.angle)*.022)*.97)})});
- function stad(w,h){var r=h/2,a=w/2-r,v=[],i,t;for(i=0;i<=6;i++){t=-Math.PI/2+i*Math.PI/6;v.push({x:a+r*Math.cos(t),y:r*Math.sin(t)})}for(i=0;i<=6;i++){t=Math.PI/2+i*Math.PI/6;v.push({x:-a+r*Math.cos(t),y:r*Math.sin(t)})}return v}
- function put(){b.forEach(function(y){y.el.style.transform="translate("+(y.position.x-y.w2).toFixed(1)+"px,"+(y.position.y-ht/2).toFixed(1)+"px) rotate("+y.angle.toFixed(3)+"rad)"})}
- function step(t){if(!on)return;acc=Math.min(50,acc+t-last);last=t;while(acc>=16.6){M.Engine.update(E,16.666);acc-=16.666}put();
-  raf=b.every(function(y){return y.isSleeping})&&!hold?(on=false,0):requestAnimationFrame(step)}
- function start(){if(on)return;on=true;last=performance.now();raf=requestAnimationFrame(step)}
- function wake(){b.forEach(function(y){M.Sleeping.set(y,false)});start()}
- var hold=null,from=null,moved=false;
- P.onpointerdown=function(e){var t=e.target.closest(".cap");if(!t)return;var y=b.filter(function(q){return q.el===t})[0],r=P.getBoundingClientRect();
-  from=[e.clientX,e.clientY];moved=false;
-  hold=M.Constraint.create({pointA:{x:e.clientX-r.left,y:e.clientY-r.top},bodyB:y,pointB:{x:e.clientX-r.left-y.position.x,y:e.clientY-r.top-y.position.y},length:0,stiffness:.12,damping:.1});};
- P.onpointermove=function(e){if(!hold)return;if(!moved&&Math.hypot(e.clientX-from[0],e.clientY-from[1])>9){moved=true;try{P.setPointerCapture(e.pointerId)}catch(x){}w.add(E.world,hold);wake()}
-  if(moved){var r=P.getBoundingClientRect();hold.pointA={x:e.clientX-r.left,y:e.clientY-r.top}}};
- P.onpointerup=P.onpointercancel=function(){if(!hold)return;if(moved){w.remove(E.world,hold);swallow=Date.now()}hold=null};
- if(window.DeviceOrientationEvent&&!DeviceOrientationEvent.requestPermission)addEventListener("deviceorientation",tilt);
- var g0=0;function tilt(e){if(e.gamma==null||view.k!=="home")return;var g=Math.max(-.7,Math.min(.7,e.gamma/45));E.gravity.x=g;if(Math.abs(g-g0)>.12){g0=g;wake()}}
- els.forEach(function(e){e.style.transform="translateY(-200px)"});
- start();
- return{start:function(){if(b.some(function(y){return!y.isSleeping}))start()},stop:function(){on=false;cancelAnimationFrame(raf)},
-  kick:function(n){wake();b.forEach(function(y){M.Body.setVelocity(y,{x:(Math.random()-.5)*7,y:-(5+Math.random()*(3+n*1.6))});M.Body.setAngularVelocity(y,(Math.random()-.5)*.25)})}}}
-var swallow=0;
-function pick(b){if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})}
-$("pit").addEventListener("click",function(e){if(Date.now()-swallow<400)return;var b=e.target.closest(".cap");if(b)pick(b)});
-var rz;addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){if(view.k==="home"&&D&&document.activeElement!==$("q"))pour()},250)});
+ var left=D.cats.slice(),n={},s;X.forEach(function(x){if(x.k==="main")n[x.o.g]=(n[x.o.g]||0)+1});
+ function sec(t,b){return"<section><h2>"+t+"</h2><div>"+b+"</div></section>"}
+ function one(g,t){return"<button data-g='"+h(g)+"'><b>"+h(t)+"</b><i>"+(n[g]||0)+"</i></button>"}
+ s=GRP.map(function(q){var it=[];q[1].forEach(function(k){for(var i=0;i<left.length;i++)if(left[i].indexOf(k)===0){it.push([left[i],SHORT[k]||left[i]]);left.splice(i,1);break}});return[q[0],it]});
+ left.forEach(function(g){s[s.length-1][1].push([g,g])});
+ $("pit").innerHTML=s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
+  sec("少用","<button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")}
+$("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
 
 // ---------- 管理 ----------
 function opts(g){return"<option value=''>選一類</option>"+D.cats.map(function(c){return"<option"+(c===g?" selected":"")+">"+h(c)+"</option>"}).join("")}
@@ -273,10 +220,10 @@ function net(q){busy++;$("busy").hidden=false;var c=new AbortController(),t=setT
 function take(d){D=d;D.old="";try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}index()}
 var got=0;
 function typing(){var a=document.activeElement;return a&&$("ed")&&$("ed").contains(a)}
-function load(){if(!API){$("say").innerHTML="還沒接上試算表";return}
+function load(){if(!API){$("say").innerHTML="<span>還沒接上試算表</span>";return}
  draw();net({a:"get"}).then(function(d){if(!d.ok)throw 0;got=Date.now();var same=D&&JSON.stringify([d.L,d.err,d.log,d.warn,d.src,d.cats])===JSON.stringify([D.L,D.err,D.log,D.warn,D.src,D.cats]);take(d);if(typing())return;
   var t=$("list").scrollTop;draw();$("list").scrollTop=t;if(!same&&cur)card(cur)})
- .catch(function(){if(D){var t=new Date(D.at);D.old=(t.getMonth()+1)+"/"+t.getDate()+" "+t.getHours()+":"+("0"+t.getMinutes()).slice(-2)}draw();if(!D)$("say").innerHTML="連不上，<br>檢查一下網路"})}
+ .catch(function(){if(D){var t=new Date(D.at);D.old=(t.getMonth()+1)+"/"+t.getDate()+" "+t.getHours()+":"+("0"+t.getMinutes()).slice(-2)}draw();if(!D)$("say").innerHTML="<span>連不上，檢查一下網路</span>"})}
 function send(q,ok,und,then){if(busy&&q.a!=="tip"){say("上一個還在存，等一下");return}
  net(q).then(function(d){if(!d.ok){say(ERR[d.err]||"沒存到，再按一次");if(d.err==="gone")load();return}
   take(d);got=Date.now();if(then)then();var t=$("list").scrollTop;draw();$("list").scrollTop=t;if(cur){if(byCode[cur])card(cur);else history.back()}
@@ -287,7 +234,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden&&API
 
 history.replaceState({v:view},"");
 try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.L){D=s;index()}}catch(e){}
-(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("20px Dela","蛤"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(load);
+(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 20px Serif","A藥"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(load);
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 window.__ha={search:function(q){return D?search(q).r.map(function(x){return x.o.c+"|"+x.o.n}):[]}};
 })();
