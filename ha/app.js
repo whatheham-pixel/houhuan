@@ -114,6 +114,7 @@ function draw(){
   r=X.filter(function(x){return x.k===view.k});
   s=hd(ZH[view.k],r.length)+(r.length?r.map(row).join(""):"<div class='none'>"+(view.k==="todo"?"沒有要整理的。診所出現新藥時會先放在這裡，等你決定放哪一類。":"現在是空的。")+"</div>")}
  else if(view.k==="ext"){r=X.filter(function(x){return x.o.x});s=hd("外籤專用",r.length)+r.map(row).join("")}
+ else if(view.k==="help")s=help();
  else if(view.k==="err")s=errs();else if(view.k==="log")s=logs();else if(view.k==="add")s=addForm();
  L.innerHTML=s}
 function use(a,b){return b.use-a.use}
@@ -142,6 +143,42 @@ function card(code,pt){
  C.innerHTML=s+"</div></div>";C.hidden=false;C.scrollTop=0;
  if(pt){C.classList.remove("open");void C.offsetWidth;C.classList.add("open")}
  if(was||pt)C.focus({preventScroll:true})}
+
+// ---------- 放到桌面的教學 ----------
+var UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),AND=/Android/.test(UA),
+ DESK=!!(navigator.standalone||matchMedia("(display-mode:standalone)").matches),
+ INAPP=/ Line\//i.test(UA)?"LINE":/FBAN|FBAV|FB_IAB|Messenger/.test(UA)?"Facebook":/Instagram/.test(UA)?"Instagram":/MicroMessenger/.test(UA)?"微信":"",
+ ENV=INAPP?"in":IOS?(/CriOS/.test(UA)?"ic":/FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(UA)?"io":"is"):AND?(/SamsungBrowser/.test(UA)?"as":"ac"):"pc",
+ BR=IOS?"Safari":"Chrome",LINK=location.origin+location.pathname,ask=null;
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();ask=e;if(view.k==="help")draw()});
+addEventListener("appinstalled",function(){ask=null;say("放好了，之後從桌面打開就好")});
+function ic(k){return"<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'>"+{share:"<path d='M12 15V3M8 6.5L12 2.8l4 3.7M7.5 10H5v11h14V10h-2.5'/>",plus:"<rect x='4' y='4' width='16' height='16' rx='3.5'/><path d='M12 8.5v7M8.5 12h7'/>",dots:"<path d='M5 12h.01M12 12h.01M19 12h.01'/>",vdots:"<path d='M12 5v.01M12 12v.01M12 19v.01'/>",bars:"<path d='M4 7h16M4 12h16M4 17h16'/>"}[k]+"</svg>"}
+var HOW={
+ is:["iPhone、iPad 用 Safari 開",["點下面的分享 "+ic("share")+"。沒看到的話，先點 "+ic("dots")+"，裡面就有「分享」","往下滑，點「加入主畫面」"+ic("plus"),"如果有「網頁 App」的開關，讓它開著","點右上角的「加入」"]],
+ ic:["iPhone 用 Chrome 開",["點網址旁邊的分享 "+ic("share"),"往下滑，點「加入主畫面」"+ic("plus"),"點「加入」"]],
+ io:["iPhone 用其他瀏覽器開",["點分享 "+ic("share")+"，通常在選單裡","找「加入主畫面」"+ic("plus")+"，點「加入」","找不到的話，改用 Safari 開這個網頁再做"]],
+ ac:["Android 用 Chrome 開",["點右上角的 "+ic("vdots"),"點「加到主畫面」，有的手機寫「安裝應用程式」","點「安裝」或「新增」"]],
+ as:["三星手機內建的瀏覽器",["點右下角的 "+ic("bars"),"點「新增網頁至」，選「主螢幕」","點「新增」"]],
+ pc:["電腦用 Chrome 或 Edge 開",["看網址那一列的最右邊，點安裝的圖示","點「安裝」，桌面就會出現圖示"]]};
+function steps(k){return"<ol class='how'>"+HOW[k][1].map(function(t){return"<li><span>"+t+"</span></li>"}).join("")+"</ol>"}
+function help(){
+ var s=hd("放到手機桌面"),o;
+ if(DESK)return s+"<div class='form'><p class='lead'>已經放好了，你現在就是從桌面打開的。</p></div>";
+ s+="<div class='form'>";
+ if(INAPP){
+  s+="<p class='exb hb'>你現在是在 "+INAPP+" 裡面看，這裡沒辦法放到桌面</p><p class='lead'>要先換成 "+BR+" 打開，再放到桌面。</p><h3>第一步：換成 "+BR+"</h3><div class='go'>"+
+   (INAPP==="LINE"||AND?"<a class='btn' href='"+h(INAPP==="LINE"?LINK+"?openExternalBrowser=1":"intent://"+location.host+location.pathname+"#Intent;scheme=https;package=com.android.chrome;end")+"'>用瀏覽器打開</a>":"")+"<button class='btn q' data-do='copy'>複製網址</button></div>"+
+   "<p class='s2'>按了沒反應的話，點畫面角落的 "+ic(IOS?"dots":"vdots")+"，選「用預設瀏覽器開啟」。或是複製網址，自己貼到 "+BR+"。</p><h3>第二步：在 "+BR+" 裡放到桌面</h3>"+steps(IOS?"is":"ac");
+  o=IOS?"is":"ac"
+ }else{
+  o=ENV;s+="<p class='lead'>放好之後，點桌面的圖示就能開，不用再找網址。</p><h3>"+HOW[o][0]+"</h3>"+(ask?"<div class='go'><button class='btn' data-do='install'>直接放到桌面</button></div><p class='s2'>沒有成功的話，照下面做：</p>":"")+steps(o)}
+ s+="<h3>其他手機怎麼放</h3>";
+ ["is","ic","ac","as","pc"].filter(function(k){return k!==o}).forEach(function(k){s+="<details><summary>"+HOW[k][0]+"</summary>"+steps(k)+"</details>"});
+ if(!INAPP)s+="<details><summary>從 LINE 點連結開的</summary><p class='s2'>LINE 裡面的瀏覽器不能放到桌面。點畫面角落的選單，選「用預設瀏覽器開啟」，換成 Safari 或 Chrome 之後再放。</p></details>";
+ return s+"</div>"}
+function tipbar(){var no=0;try{no=sessionStorage.getItem("ha.tip")||(!INAPP&&localStorage.getItem("ha.tip"))}catch(e){}
+ if(DESK||no||ENV==="pc")return"";
+ return"<div class='tip"+(INAPP?" bad":"")+"'><button data-v='help'>"+(INAPP?"你是用 "+INAPP+" 開的，不能放到桌面。<u>看怎麼換</u>":"放到手機桌面，下次點一下就開。<u>看怎麼放</u>")+"</button><button class='x' data-v='notip' aria-label='不要再顯示'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"}
 
 // ---------- 換頁（手機的上一頁也會動） ----------
 function nav(v,rep){view=v;history[rep?"replaceState":"pushState"]({v:v},"");draw();$("list").scrollTop=0}
@@ -181,9 +218,9 @@ function pour(){
  function one(g,t){return"<button data-g='"+h(g)+"'><b>"+h(t)+"</b><i>"+(n[g]||0)+"</i></button>"}
  s=GRP.map(function(q){var it=[];q[1].forEach(function(k){for(var i=0;i<left.length;i++)if(left[i].indexOf(k)===0){it.push([left[i],SHORT[k]||left[i]]);left.splice(i,1);break}});return[q[0],it]});
  left.forEach(function(g){s[s.length-1][1].push([g,g])});
- $("pit").innerHTML=s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
-  sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")}
-$("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
+ $("pit").innerHTML=tipbar()+s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
+  sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")+(DESK?"":"<button class='foot' data-v='help'>放到手機桌面的教學</button>")}
+$("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v==="notip"){try{(INAPP?sessionStorage:localStorage).setItem("ha.tip","1")}catch(x){}pour();return}if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
 
 // ---------- 管理 ----------
 function opts(g){return"<option value=''>選一類</option>"+D.cats.map(function(c){return"<option"+(c===g?" selected":"")+">"+h(c)+"</option>"}).join("")}
@@ -205,6 +242,8 @@ function form(){var f={},E=$("ed");if(!E)return f;[].forEach.call(E.querySelecto
 function bring(x){if(!x)return;if(D.cats.indexOf(x.o.g)<0){openCard(x.o.c);say("先選一個分類再移");return}send({a:"move",c:x.o.c,to:"main",g:x.o.g},x.o.c+" 移回藥品表了",1)}
 function act(b){
  var d=b.dataset.do,x=cur?byCode[cur]:null,G=($("ed")||document).querySelector("[data-g]"),g=G&&G.value!==undefined?G.value:"",q;if(!d)return;
+ if(d==="install"&&ask){var a=ask;ask=null;a.prompt();return}
+ if(d==="copy"){(navigator.clipboard?navigator.clipboard.writeText(LINK):Promise.reject()).then(function(){say("複製好了，貼到 "+BR+" 的網址列")},function(){var t=document.createElement("textarea");t.value=LINK;document.body.appendChild(t);t.select();var k=document.execCommand("copy");t.remove();say(k?"複製好了，貼到 "+BR+" 的網址列":LINK)});return}
  if(d==="move"){if(b.dataset.to==="main"&&!g){say("先在下面選一個分類");G.focus();return}
   send({a:"move",c:x.o.c,to:b.dataset.to,g:g||x.o.g},x.o.c+" 移到"+ZH[b.dataset.to].replace("了","")+"了",1)}
  if(d==="save"){q=form();if(!q.c||!q.n){say("代碼和藥名不能空白");return}var nc=q.c;send({a:"edit",c:x.o.c,f:q,g:g},"存好了",1,function(){if(cur!==nc){cur=nc;history.replaceState({v:view,c:nc},"")}})}
@@ -225,7 +264,7 @@ var got=0,seen=0;
 function opened(){ // 有人打開：記一筆到試算表（離開超過 30 分鐘再回來也算一次）
  var n=Date.now();if(!API||n-seen<18e5)return;seen=n;
  var u=navigator.userAgent,id="",d=/iPhone/.test(u)?"iPhone":/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"iPad":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows 電腦":/Macintosh/.test(u)?"Mac":"其他",
-  w=navigator.standalone||matchMedia("(display-mode:standalone)").matches?"桌面圖示":/ Line\//i.test(u)?"LINE":"瀏覽器";
+  w=DESK?"桌面圖示":INAPP||"瀏覽器";
  try{id=localStorage.getItem("ha.id");if(!id){id=Math.random().toString(36).slice(2,12);localStorage.setItem("ha.id",id)}}catch(e){}
  fetch(API,{method:"POST",body:JSON.stringify({a:"open",id:id||"",d:d,w:w}),credentials:"omit",keepalive:true}).then(function(r){return r.json()}).then(function(r){if(!r.ok)seen=0}).catch(function(){seen=0})}
 function typing(){var a=document.activeElement;return a&&$("ed")&&$("ed").contains(a)}
@@ -241,7 +280,7 @@ var tt;function say(t,id){var T=$("toast");T.innerHTML="<span>"+h(t)+"</span>"+(
 $("toast").onclick=function(e){var b=e.target.closest("button");if(!b)return;$("toast").hidden=true;send({a:"undo",id:b.dataset.id},"復原了")};
 document.addEventListener("visibilitychange",function(){if(document.hidden)return;opened();if(API&&Date.now()-got>300000)load()});
 
-history.replaceState({v:view},"");
+history.replaceState({v:view},"",location.pathname);
 try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.L){D=s;index()}}catch(e){}
 (document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 20px HaSerif","A藥"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(function(){load();opened()});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
