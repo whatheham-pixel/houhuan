@@ -1,5 +1,5 @@
 // 沒網路也打得開。畫面檔先問網路，問不到才用存起來的。
-var C="ha-6",F=["./","app.js","serif.woff2","sofia.woff2","manifest.webmanifest","icon192.png"];
+var C="ha-7",F=["./","app.js","serif.woff2","sofia.woff2","manifest.webmanifest","icon192.png"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf("ha-")===0&&n!==C}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener("fetch",function(e){

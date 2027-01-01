@@ -93,7 +93,7 @@ function draw(){
  $("adm").hidden=!admin;
  if(D){
   $("alert").hidden=!D.warn;$("alert").textContent=D.warn||"";
-  $("say").innerHTML="<b>"+D.L.main.length+"</b><span>種藥現在有在開<br>"+(admin?"管理中，改錯都能復原":D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新")+"</span>";
+  $("say").innerHTML="<b>"+D.L.main.length+"</b><span>種藥現在有在開<br>"+(admin?"管理中，改錯都能復原":D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新"+(D.note?"，"+h(D.note):""))+"</span>";
   if(admin)$("adm").innerHTML="<button data-v='add'>新增藥</button><button data-v='err'>勘誤<i>"+D.err.length+"</i></button><button data-v='todo'>待整理<i>"+D.L.todo.length+"</i></button><button data-v='rare'>很少開<i>"+D.L.rare.length+"</i></button><button data-v='stop'>沒在開<i>"+D.L.stop.length+"</i></button><button data-v='log'>修改紀錄</button><button class='out' data-v='out'>離開管理</button>";
  }else $("say").innerHTML=busy?"<span>正在拿藥品表</span>":"";
  if(home){if(D)pour();return}
@@ -221,7 +221,13 @@ var ERR={gone:"這一筆剛剛被改過了，已經換成最新的，再做一�
 function net(q){busy++;$("busy").hidden=false;var c=new AbortController(),t=setTimeout(function(){c.abort()},40000);
  return fetch(API,{method:"POST",body:JSON.stringify(q),credentials:"omit",signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t);busy--;$("busy").hidden=!busy})}
 function take(d){D=d;D.old="";try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}index()}
-var got=0;
+var got=0,seen=0;
+function opened(){ // 有人打開：記一筆到試算表（離開超過 30 分鐘再回來也算一次）
+ var n=Date.now();if(!API||n-seen<18e5)return;seen=n;
+ var u=navigator.userAgent,id="",d=/iPhone/.test(u)?"iPhone":/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"iPad":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows 電腦":/Macintosh/.test(u)?"Mac":"其他",
+  w=navigator.standalone||matchMedia("(display-mode:standalone)").matches?"桌面圖示":/ Line\//i.test(u)?"LINE":"瀏覽器";
+ try{id=localStorage.getItem("ha.id");if(!id){id=Math.random().toString(36).slice(2,12);localStorage.setItem("ha.id",id)}}catch(e){}
+ fetch(API,{method:"POST",body:JSON.stringify({a:"open",id:id||"",d:d,w:w}),credentials:"omit",keepalive:true}).then(function(r){return r.json()}).then(function(r){if(!r.ok)seen=0}).catch(function(){seen=0})}
 function typing(){var a=document.activeElement;return a&&$("ed")&&$("ed").contains(a)}
 function load(){if(!API){$("say").innerHTML="<span>還沒接上試算表</span>";return}
  draw();net({a:"get"}).then(function(d){if(!d.ok)throw 0;got=Date.now();var same=D&&JSON.stringify([d.L,d.err,d.log,d.warn,d.src,d.cats])===JSON.stringify([D.L,D.err,D.log,D.warn,D.src,D.cats]);take(d);if(typing())return;
@@ -233,11 +239,11 @@ function send(q,ok,und,then){if(busy&&q.a!=="tip"){say("上一個還在存，等
   if(ok)say(ok,und&&d.log[0]?d.log[0].id:0)}).catch(function(){say("沒存到，檢查網路後再按一次")})}
 var tt;function say(t,id){var T=$("toast");T.innerHTML="<span>"+h(t)+"</span>"+(id?"<button data-id='"+h(id)+"'>復原</button>":"");T.hidden=false;clearTimeout(tt);tt=setTimeout(function(){T.hidden=true},id?7000:3200)}
 $("toast").onclick=function(e){var b=e.target.closest("button");if(!b)return;$("toast").hidden=true;send({a:"undo",id:b.dataset.id},"復原了")};
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&API&&Date.now()-got>300000)load()});
+document.addEventListener("visibilitychange",function(){if(document.hidden)return;opened();if(API&&Date.now()-got>300000)load()});
 
 history.replaceState({v:view},"");
 try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.L){D=s;index()}}catch(e){}
-(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 20px HaSerif","A藥"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(load);
+(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 20px HaSerif","A藥"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(function(){load();opened()});
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 window.__ha={search:function(q){return D?search(q).r.map(function(x){return x.o.c+"|"+x.o.n}):[]}};
 })();
