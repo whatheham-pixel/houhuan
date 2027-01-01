@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var API="";
+var API="https://script.google.com/macros/s/AKfycbzOggo6vn1SITKTjNkYjnmqVdOFE0bfM3_w5ejadLpozF6VgZV9y_hopTKh--iO3WIY3A/exec";
 if(location.hostname==="localhost")API="http://localhost:8787";
 var $=function(i){return document.getElementById(i)},KEY="ha.v1";
 var D=null,X=[],byCode={},admin=false,view={k:"home"},busy=0;
