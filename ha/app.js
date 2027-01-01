@@ -63,7 +63,7 @@ function search(q){
  if(!res.length){var T2=[];T.forEach(function(t){T2=T2.concat(X.some(function(x){return hit(x,t)})?[t]:split(t)||[t])});if(T2.length>T.length){res=run(T2);T=T2}}
  if(!res.length){res=run(T,true);loose=res.length>0}
  var P={main:0,rare:6,stop:14,todo:3};
- res.forEach(function(r){r.s+=Math.min(14,Math.log(r.x.use+1)*1.5)-P[r.x.k]});
+ res.forEach(function(r){r.s+=Math.min(14,Math.log(r.x.use+1)*1.5)-P[r.x.k]-(r.x.o.x?200:0)});
  res.sort(function(a,b){return b.s-a.s||b.x.use-a.x.use});
  var ex=res.length&&(nz(res[0].x.o.c)===all||res[0].x.t.a.indexOf(all)>=0);
  return{r:res.map(function(r){return r.x}),loose:loose,exact:ex}}
