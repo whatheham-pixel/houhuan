@@ -1,0 +1,293 @@
+(function(){
+"use strict";
+var API="";
+if(location.hostname==="localhost")API="http://localhost:8787";
+var $=function(i){return document.getElementById(i)},KEY="ha.v1";
+var D=null,X=[],byCode={},admin=false,view={k:"home"},busy=0,pit=null,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var ZH={main:"藥品表",rare:"很少開",stop:"沒在開了",todo:"待整理"};
+function h(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+
+// 每一類一顆膠囊：左色、右色、堆裡寫的短名
+var CAP=[
+["管制","#4B2A8C","#F4B8D4","管制藥"],["藥水","#F58FB3","#FFF3E2","藥水"],["抗生素","#E23B2E","#FFC928","抗生素"],["藥膏","#BFE8D6","#FFFFFF","藥膏"],
+["鼻噴","#8FD0FF","#FFFFFF","鼻噴"],["吸入","#2C7BE5","#CFE6FF","吸入"],["眼耳口","#FFFFFF","#1E8F7A","眼、耳"],["血脂","#FFC928","#F4792B","血脂"],
+["血糖","#1F4FD8","#FFFFFF","血糖"],["血壓","#D5281B","#FFFFFF","血壓"],["循環","#8E1B2C","#F7B5A6","循環"],["腸胃","#FFE27A","#2F8F5B","腸胃"],
+["止痛","#FFFFFF","#E23B2E","止痛"],["鼻水","#B8E34B","#FFFFFF","鼻水"],["咳嗽","#F4792B","#FFF3E2","咳嗽"],["氣喘","#0F2F66","#8FD0FF","氣喘"],
+["類固醇","#FFD9E4","#D2306E","類固醇"],["流感","#FFF3A8","#8C8F98","流感"],["甲狀腺","#F7B5A6","#FFFFFF","甲狀腺"],["痛風","#7A4B2A","#F3D9B1","痛風"],
+["攝護腺","#9FB6C9","#14324A","攝護腺"],["頭暈","#C7B2FF","#FFFFFF","頭暈"],["神經病","#C7B2FF","#4B2A8C","神經病"],["維他命","#FF9A1F","#FFE27A","維他命"],
+["戒煙","#C9CED1","#2A2F33","戒菸"],["其他","#FFFFFF","#C9CED1","其他"]];
+function cap(g){g=g||"";for(var i=0;i<CAP.length;i++)if(g.indexOf(CAP[i][3])===0)return CAP[i];
+ for(i=0;i<CAP.length;i++)if(g.indexOf(CAP[i][3])>=0)return CAP[i];return[g.slice(0,4)||"？","#FFFFFF","#C9CED1",g]}
+function tone(c){var n=parseInt(c.slice(1),16),f=function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},
+ L=.2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255);return(L+.05)/.065>1.05/(L+.05)?"#12211B":"#FFFFFF"}
+function vars(c){return"--a:"+c[1]+";--b:"+c[2]+";--ta:"+tone(c[1])+";--tb:"+tone(c[2])}
+
+// ---------- 找藥 ----------
+// 平常講的話 → 分類（@）或成份
+var TALK={
+"止咳":"@咳嗽 noscapine codeine dextromethorphan levodropropizine benzonatate","咳":"@咳嗽","化痰":"@咳嗽 acetylcysteine ambroxol bromhexine carbocisteine","去痰":"@咳嗽","祛痰":"@咳嗽","痰":"@咳嗽",
+"胃藥":"@腸胃","胃":"@腸胃","制酸":"magnesium alumin bismuth calcium","消脹氣":"simethicone dimethicone dimethylpolysiloxane","脹氣":"simethicone dimethicone dimethylpolysiloxane mosapride","止瀉":"loperamide bismuth kaolin smectite pectin racecadotril","拉肚子":"loperamide bismuth kaolin smectite pectin racecadotril","腹瀉":"loperamide bismuth kaolin smectite pectin racecadotril",
+"便秘":"sennoside senna bisacodyl magnesium lactulose macrogol prucalopride","軟便":"sennoside senna bisacodyl magnesium lactulose macrogol","止吐":"metoclopramide domperidone dimenhydrinate ondansetron prochlorperazine","想吐":"metoclopramide domperidone dimenhydrinate ondansetron prochlorperazine","吐":"metoclopramide domperidone dimenhydrinate ondansetron","胃食道逆流":"prazole fexuprazan vonoprazan famotidine","ppi":"prazole","h2":"famotidine cimetidine ranitidine nizatidine","腸躁":"mebeverine otilonium pinaverium","胃痙攣":"hyoscine hyoscyamine dicyclomine mebeverine","解痙":"hyoscine hyoscyamine dicyclomine mebeverine",
+"退燒":"acetaminophen ibuprofen diclofenac","發燒":"acetaminophen ibuprofen diclofenac","止痛":"@止痛","消炎":"@止痛","消炎止痛":"@止痛","肌肉鬆弛":"chlorzoxazone eperisone tolperisone baclofen orphenadrine methocarbamol carisoprodol chlormezanone tizanidine","肌鬆":"chlorzoxazone eperisone tolperisone baclofen orphenadrine methocarbamol carisoprodol chlormezanone tizanidine","普拿疼":"acetaminophen","nsaid":"ibuprofen diclofenac naproxen celecoxib etoricoxib meloxicam mefenamic ketoprofen piroxicam etodolac nabumetone",
+"流鼻水":"@鼻水","鼻水":"@鼻水","鼻塞":"pseudoephedrine xylometazoline oxymetazoline phenylephrine","過敏":"@鼻水 @鼻噴","抗組織胺":"cetirizine loratadine fexofenadine chlorpheniramine cyproheptadine dexchlorpheniramine desloratadine levocetirizine hydroxyzine bilastine rupatadine ebastine","癢":"cetirizine loratadine fexofenadine chlorpheniramine cyproheptadine levocetirizine hydroxyzine crotamiton doxepin","鼻噴":"@鼻噴","噴鼻":"@鼻噴",
+"喉嚨痛":"benzydamine flurbiprofen ibuprofen diclofenac","口內膏":"口內膠","嘴破":"口內膏 口內膠 benzydamine","眼藥水":"@眼","眼藥":"@眼","耳朵":"@眼","耳滴":"@眼","漱口水":"benzydamine chlorhexidine",
+"氣喘":"@氣喘 @吸入","喘":"@氣喘 @吸入","擴張":"@氣喘 @吸入","支氣管":"@氣喘 @吸入","吸入":"@吸入","吸的":"@吸入","類固醇":"@類固醇 prednisolone dexamethasone betamethasone methylprednisolone triamcinolone fluticasone budesonide mometasone clobetasol hydrocortisone beclomethasone",
+"血壓":"@血壓","高血壓":"@血壓","降壓":"@血壓","心臟":"@血壓","利尿":"furosemide hydrochlorothiazide spironolactone indapamide bumetanide trichlormethiazide","血脂":"@血脂","膽固醇":"@血脂","三酸甘油脂":"fenofibrate gemfibrozil omega","史他汀":"statin","血糖":"@血糖","糖尿病":"@血糖","胰島素":"insulin","腸泌素":"glutide","瘦瘦針":"glutide tirzepatide","排糖":"gliflozin","sglt2":"gliflozin","dpp4":"gliptin","抗凝血":"clopidogrel aspirin warfarin xaban dabigatran ticagrelor dipyridamole","抗血栓":"clopidogrel aspirin warfarin xaban dabigatran","通血路":"clopidogrel aspirin","阿斯匹靈":"aspirin","arb":"sartan","acei":"april","ccb":"dipine diltiazem verapamil",
+"安眠":"zolpidem zopiclone estazolam flunitrazepam triazolam brotizolam lormetazepam nitrazepam flurazepam","安眠藥":"zolpidem zopiclone estazolam flunitrazepam triazolam brotizolam lormetazepam nitrazepam flurazepam","睡覺":"zolpidem zopiclone estazolam flunitrazepam triazolam brotizolam","失眠":"zolpidem zopiclone estazolam flunitrazepam triazolam brotizolam","鎮定":"zepam zolam","抗焦慮":"zepam zolam oxazolam","焦慮":"zepam zolam oxazolam","憂鬱":"@神經病","抗憂鬱":"@神經病","情緒":"@神經病","精神":"@神經病","管制":"@管制","管藥":"@管制",
+"抗生素":"@抗生素 cillin cef ceph mycin floxacin cycline sulfamethoxazole","消炎藥":"@抗生素 @止痛","抗黴菌":"conazole terbinafine nystatin ciclopirox","黴菌":"conazole terbinafine nystatin ciclopirox","香港腳":"conazole terbinafine","灰指甲":"terbinafine itraconazole ciclopirox amorolfine","抗病毒":"@抗病毒 acyclovir","流感":"oseltamivir baloxavir @抗病毒","皰疹":"clovir","帶狀皰疹":"clovir","克流感":"oseltamivir","新冠":"paxlovid nirmatrelvir molnupiravir",
+"藥膏":"@藥膏","外用":"@藥膏","擦的":"@藥膏","抹的":"@藥膏","藥水":"@藥水","糖漿":"@藥水","喝的":"@藥水","小孩":"@藥水","貼布":"patch 貼","酸痛":"@止痛 piroxicam diclofenac",
+"頭暈":"@頭暈","眩暈":"@頭暈","暈車":"dimenhydrinate diphenidol","偏頭痛":"triptan ergotamine flunarizine @頭暈","痛風":"@痛風","降尿酸":"febuxostat allopurinol benzbromarone","尿酸":"febuxostat allopurinol benzbromarone","甲狀腺":"@甲狀腺","攝護腺":"@攝護腺","頻尿":"fenacin mirabegron flavoxate oxybutynin tolterodine","泌尿":"@攝護腺 fenacin mirabegron flavoxate","壯陽":"denafil dalafil","戒菸":"@戒菸","戒煙":"@戒菸","維他命":"@維他命","維生素":"@維他命","鈣片":"calcium","鐵":"iron ferr","葉酸":"folic","驅蟲":"mebendazole albendazole pyrantel","蟯蟲":"mebendazole albendazole pyrantel"};
+function nz(s){return String(s||"").normalize("NFKC").toLowerCase().replace(/[\s\-_.,()（）［］\[\]'"’“”/／、，。＋+]/g,"")}
+var F=[["c",100],["a",92],["n",80],["z",70],["i",64],["h",50],["g",46],["m",34],["w",20]];
+function index(){
+ X=[];byCode={};
+ ["main","rare","stop","todo"].forEach(function(k){(D.L[k]||[]).forEach(function(o){
+  var x={o:o,k:k,use:+String(o.q12||0).replace(/,/g,"")||0,t:{}};
+  F.forEach(function(f){x.t[f[0]]=f[0]==="a"?String(o.a||"").split("、").map(nz).filter(Boolean):[nz(o[f[0]])].filter(Boolean)});
+  x.words=(o.n+" "+(o.i||"")+" "+(o.z||"")).toLowerCase().split(/[^a-z0-9]+/).filter(function(w){return w.length>3});
+  X.push(x);[o.c].concat(String(o.a||"").split("、")).forEach(function(c){if(c&&!byCode[c])byCode[c]=x});byCode[o.c]=byCode[o.c].o.c===o.c?byCode[o.c]:x;
+ })});
+}
+function far(a,b,m){ // 差幾個字（含相鄰對調），超過 m 就算了
+ if(Math.abs(a.length-b.length)>m)return 9;var p2,p=[],c,i,j;for(j=0;j<=b.length;j++)p[j]=j;
+ for(i=1;i<=a.length;i++){c=[i];for(j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c}return p[b.length]}
+function one(x,t){
+ var s=0,i,j,f,v,q;
+ for(i=0;i<F.length;i++){f=F[i];for(j=0;j<x.t[f[0]].length;j++){v=x.t[f[0]][j];q=v.indexOf(t);if(q<0)continue;
+  s=Math.max(s,f[1]+(v===t?60:q===0?22:0)-(f[0]==="c"||f[0]==="a"?(q>0?45:Math.min(12,v.length-t.length)):0))}}
+ return s}
+function talk(x,t){var w=TALK[t]||(t.length>2&&t.slice(-1)==="藥"?TALK[t.slice(0,-1)]:0);if(!w)return 0;return w.split(" ").some(function(p){return p[0]==="@"?(x.o.g||"").indexOf(p.slice(1))>=0:(x.t.i[0]||"").indexOf(nz(p))>=0||(x.t.n[0]||"").indexOf(nz(p))>=0})?58:0}
+function fuzzy(x,t){if(!/^[a-z0-9]{4,}$/.test(t))return 0;var m=t.length>7?2:1,b=9;x.words.forEach(function(w){b=Math.min(b,far(t,w,m),w.length>t.length?far(t,w.slice(0,t.length),m):9)});return b<=m?30-b*8:0}
+var CJK=/[\u3400-\u9fff]/;
+function hit(x,t){return Math.max(one(x,t),talk(x,t))}
+function split(t){ // 「類固醇藥膏」沒有空格也拆得開
+ var r=[],w="",i=0,n,p;if(!CJK.test(t))return null;
+ while(i<t.length){for(n=Math.min(6,t.length-i);n>0;n--){p=t.substr(i,n);if(TALK[p]||(n>1&&D.cats.some(function(c){return c.indexOf(p)>=0})))break}
+  if(n){if(w){r.push(w);w=""}r.push(p);i+=n}else w+=t[i++]}
+ if(w)r.push(w);return r.length>1?r:null}
+function search(q){
+ var T=q.normalize("NFKC").trim().replace(/([\u3400-\u9fff])([A-Za-z0-9])/g,"$1 $2").replace(/([A-Za-z0-9])([\u3400-\u9fff])/g,"$1 $2").split(/\s+/).map(nz).filter(Boolean),all=nz(q),res,loose=false;
+ if(!T.length)return{r:[]};
+ function run(T,fz){var out=[];X.forEach(function(x){var s=0,i,v;for(i=0;i<T.length;i++){v=hit(x,T[i])||(fz?fuzzy(x,T[i]):0);if(!v){s=0;break}s+=v}
+   v=one(x,all);if(v&&T.length>1)s=Math.max(s,v+80*T.length);if(s)out.push({x:x,s:s/T.length})});return out}
+ res=run(T);
+ if(!res.length){var T2=[];T.forEach(function(t){T2=T2.concat(X.some(function(x){return hit(x,t)})?[t]:split(t)||[t])});if(T2.length>T.length){res=run(T2);T=T2}}
+ if(!res.length){res=run(T,true);loose=res.length>0}
+ var P={main:0,rare:6,stop:14,todo:3};
+ res.forEach(function(r){r.s+=Math.min(14,Math.log(r.x.use+1)*1.5)-P[r.x.k]});
+ res.sort(function(a,b){return b.s-a.s||b.x.use-a.x.use});
+ var ex=res.length&&(nz(res[0].x.o.c)===all||res[0].x.t.a.indexOf(all)>=0);
+ return{r:res.map(function(r){return r.x}),loose:loose,exact:ex}}
+
+// ---------- 畫面 ----------
+function sub(o){var a=[];if(o.z)a.push(h(o.z));if(o.i)a.push(h(o.i)+(o.s?" "+h(o.s):""));return a.join("<br>")}
+function cs(c,w,m){c=String(c);return Math.min(m,Math.floor(w/(c.length*.43)))}
+function row(x,o2){var o=x.o,c=cap(o.g),s=sub(o);
+ if(x.k==="stop")s="<em>沒在開了"+(o.w?"，現在開 "+h(o.w):"")+"</em>"+(s?"<br>"+s:"");
+ else if(x.k==="rare")s="<em>很少開</em>"+(o.l?"，上次 "+h(o.l):"")+(s?"<br>"+s:"");
+ if(o.m)s+=(s?"<br>":"")+h(o.m);
+ return"<div class='row"+(x.k==="stop"?" off":"")+"'><button data-c='"+h(o.c)+"'><span class='pill' style='"+vars(c)+"'></span><span class='code' style='font-size:"+cs(o.c,92,32)+"px'>"+h(o.c)+"</span><span class='tx'><b>"+h(o.n)+"</b><small>"+s+"</small></span></button>"+
+  (admin&&x.k!=="main"?"<button class='back' data-mv='"+h(o.c)+"'>移回</button>":"")+"</div>"}
+function hd(t,n,low){return"<h2 class='hd"+(low?" low":"")+"'>"+h(t)+(n==null?"":"<i>"+n+"</i>")+"</h2>"}
+function groups(r,t){var g={main:[],rare:[],stop:[],todo:[]},s="";r.forEach(function(x){g[x.k].push(x)});
+ if(t)s+=hd(t,g.main.length+g.todo.length);
+ s+=g.main.concat(g.todo).map(row).join("");
+ if(g.rare.length)s+=hd("很少開",g.rare.length,1)+g.rare.map(row).join("");
+ if(g.stop.length)s+=hd("沒在開了",g.stop.length,1)+g.stop.map(row).join("");return s}
+function draw(){
+ var app=$("app"),L=$("list"),home=view.k==="home";
+ document.documentElement.classList.toggle("admin",admin);
+ document.querySelector("meta[name=theme-color]").content=admin?"#B3261A":"#00593F";
+ app.classList.toggle("listing",!home);$("pit").hidden=!home;L.hidden=home;$("clr").hidden=home;$("q").placeholder=home?"代碼、藥名、成份、什麼都行":"再找一個";
+ $("adm").hidden=!admin;
+ if(D){
+  $("alert").hidden=!D.warn;$("alert").textContent=D.warn||"";
+  $("say").innerHTML=admin?"<b>管理中</b>改了什麼都會記下來，<br>也都能復原":"<b>"+D.L.main.length+"</b>種藥現在有在開<br>"+(D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新");
+  if(admin)$("adm").innerHTML="<button data-v='add'>新增藥</button><button data-v='err'>勘誤<i>"+D.err.length+"</i></button><button data-v='todo'>待整理<i>"+D.L.todo.length+"</i></button><button data-v='rare'>很少開<i>"+D.L.rare.length+"</i></button><button data-v='stop'>沒在開<i>"+D.L.stop.length+"</i></button><button data-v='log'>修改紀錄</button><button class='out' data-v='out'>離開管理</button>";
+ }else $("say").innerHTML=busy?"藥倒出來中":"";
+ if(home){if(D)pour();return}
+ if(pit)pit.stop();
+ var s="",r;
+ if(!D)s="<div class='none'><b>還沒拿到藥品表</b>連上網路後再開一次。</div>";
+ else if(view.k==="q"){
+  r=search(view.q);
+  if(!r.r.length)s="<div class='none'><b>蛤？找不到「"+h(view.q)+"」</b>少打幾個字，或換成份、中文名試試。</div>";
+  else{
+   if(r.loose)s+="<div class='none' style='padding:16px 16px 12px'>沒有「"+h(view.q)+"」，是不是這個？</div>";
+   var t=r.r[0],o=t.o,rest=r.r;
+   if(t.k!=="stop"&&(r.exact||r.r.length<=12||view.q.length>2)&&!TALK[nz(view.q)]){
+    rest=r.r.slice(1);
+    s+="<button class='best' data-c='"+h(o.c)+"' style='"+vars(cap(o.g))+"'><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,118px)'>"+h(o.c)+"</span><b>"+h(o.n)+"</b><small>"+(o.a?"也可以打 "+h(o.a)+"<br>":"")+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
+   s+=groups(rest)}
+ }else if(view.k==="g"){r=X.filter(function(x){return x.o.g===view.g}).sort(use);s=groups(r,view.g)}
+ else if(view.k==="rare"||view.k==="stop"||view.k==="todo"){
+  r=X.filter(function(x){return x.k===view.k});
+  s=hd(ZH[view.k],r.length)+(r.length?r.map(row).join(""):"<div class='none'>"+(view.k==="todo"?"沒有要整理的。診所出現新藥時會先放在這裡，等你決定放哪一類。":"現在是空的。")+"</div>")}
+ else if(view.k==="err")s=errs();else if(view.k==="log")s=logs();else if(view.k==="add")s=addForm();
+ L.innerHTML=s}
+function use(a,b){return b.use-a.use}
+
+// ---------- 一張藥 ----------
+function parts(i){return String(i||"").toLowerCase().split(/\s*\+\s*|、/).map(function(s){return s.replace(/\(.*?\)/g,"").trim()}).filter(function(s){return s.length>3})}
+function card(code,pt){
+ var x=byCode[code],C=$("card"),was=C.hidden;if(!x){C.hidden=true;return}
+ var o=x.o,c=cap(o.g),W=Math.min(innerWidth,620)-40,s,p=parts(o.i),same;
+ var m=document.createElement("canvas").getContext("2d");m.font="900 100px Code";
+ var fs=Math.min(W/m.measureText(o.c).width*100,innerHeight*.3,260);
+ s="<div class='in'><div class='up'><div class='bar'><span>"+h(x.k==="main"?o.g:(x.k==="stop"||x.k==="todo"?ZH[x.k]:"很少開，"+(o.g||"")))+"</span><button class='x' data-x aria-label='關掉'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"+
+  "<span class='code' style='font-size:"+Math.floor(fs)+"px'>"+h(o.c)+"</span>"+(o.a?"<p>一樣的藥，也可以打"+o.a.split("、").map(function(a){return"<span>"+h(a)+"</span>"}).join("")+"</p>":"")+"</div><div class='dn'>"+
+  "<h2>"+h(o.n)+"</h2>"+(o.z?"<p class='z'>"+h(o.z)+"</p>":"")+(o.i?"<p class='ing'>"+h(o.i)+(o.s?"<span>"+h(o.s)+"</span>":"")+"</p>":"");
+ if(x.k==="stop"){var n=(String(o.w||"").match(/^[^（(、\s]+/)||[""])[0],nx=byCode[n];
+  s+="<p class='stopn'>沒在開了。"+(o.w?"現在開 "+(nx?"<button data-c='"+h(nx.o.c)+"'>"+h(o.w)+"</button>":h(o.w)):"")+"</p>"}
+ if(o.m)s+="<p class='note'>"+h(o.m)+"</p>";
+ var N=[];if(o.p&&o.p!=="—")N.push([o.p,"健保價"]);if(o.q3)N.push([o.q3,"近 3 個月開"]);if(o.q12)N.push([o.q12,"近一年開"]);
+ if(N.length)s+="<dl class='nums'>"+N.map(function(a){return"<div><dd"+(/^[\d.,]+$/.test(a[0])?"":" class='t'")+">"+h(a[0])+"</dd><dt>"+a[1]+"</dt></div>"}).join("")+"</dl>";
+ var e=[];if(o.h&&o.h!=="—")e.push("健保碼 "+h(o.h));if(o.l)e.push("最後一次開 "+h(o.l));if(e.length)s+="<p class='etc'>"+e.join("<br>")+"</p>";
+ if(admin)s+=manage(x);
+ same=p.length?X.filter(function(y){if(y===x)return false;var q=parts(y.o.i);return q.some(function(a){return p.indexOf(a)>=0})}):[];
+ same.sort(function(a,b){return(a.k==="stop")-(b.k==="stop")||b.use-a.use});
+ if(same.length)s+="<h3>有一樣的成份</h3><div class='same'>"+same.slice(0,12).map(function(y){return"<button data-c='"+h(y.o.c)+"'><span class='code' style='font-size:"+cs(y.o.c,96,29)+"px'>"+h(y.o.c)+"</span><span>"+h(y.o.n)+"<small>"+h(y.o.i)+" "+h(y.o.s||"")+(y.k==="main"?"":"，"+ZH[y.k])+"</small></span></button>"}).join("")+"</div>";
+ C.style.cssText=vars(c)+";--x:"+(pt?pt[0]:innerWidth/2)+"px;--y:"+(pt?pt[1]:innerHeight/2)+"px";
+ C.innerHTML=s+"</div></div>";C.hidden=false;C.scrollTop=0;
+ if(pt){C.classList.remove("open");void C.offsetWidth;C.classList.add("open")}
+ if(was||pt)C.focus({preventScroll:true})}
+
+// ---------- 換頁（手機的上一頁也會動） ----------
+function nav(v,rep){view=v;history[rep?"replaceState":"pushState"]({v:v},"");draw();$("list").scrollTop=0}
+function openCard(c,e){var b=e&&e.clientX?[e.clientX,e.clientY]:[innerWidth/2,innerHeight/2];history.pushState({v:view,c:c},"");cur=c;$("q").blur();card(c,b)}
+var cur=null;
+addEventListener("popstate",function(e){var s=e.state||{v:{k:"home"}};view=s.v;cur=s.c||null;
+ if(view.k!=="q")$("q").value="";else if(document.activeElement!==$("q"))$("q").value=view.q;
+ if(cur)card(cur);else{$("card").hidden=true;$("card").innerHTML=""}
+ var t=$("list").scrollTop;draw();$("list").scrollTop=t});
+function home(){$("q").value="";$("q").blur();if(view.k!=="home")nav({k:"home"})}
+$("q").addEventListener("input",function(){var q=this.value;if(!q.trim()){if(view.k!=="home")nav({k:"home"},view.k==="q");return}nav({k:"q",q:q.trim()},view.k==="q")});
+$("find").addEventListener("submit",function(e){e.preventDefault();$("q").blur()});
+$("clr").onclick=home;$("mini").onclick=home;
+$("list").addEventListener("scroll",function(){if(document.activeElement===$("q")&&this.scrollTop>30)$("q").blur()},{passive:true});
+$("list").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.mv)return bring(byCode[b.dataset.mv]);
+ if(b.dataset.c)return openCard(b.dataset.c,e);
+ act(b)});
+$("card").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if("x"in b.dataset)return history.back();
+ if(b.dataset.c)return openCard(b.dataset.c,e);
+ act(b)});
+addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("card").hidden)history.back();else home()}});
+$("adm").onclick=function(e){var b=e.target.closest("button");if(!b)return;var v=b.dataset.v;$("q").value="";
+ if(v==="out"){admin=false;home();draw();say("離開管理");return}
+ nav({k:v},view.k!=="home")};
+
+// ---------- 標題點 5 下 ----------
+var taps=[];
+$("ha").addEventListener("click",function(){
+ var n=Date.now(),a=$("ha");taps=taps.filter(function(t){return n-t<2500});taps.push(n);
+ a.classList.remove("hit");void a.offsetWidth;a.classList.add("hit");if(pit)pit.kick(taps.length);
+ if(taps.length>=5){taps=[];admin=!admin;draw();say(admin?"管理員模式。點任何一個藥就能改":"離開管理")}});
+
+// ---------- 膠囊堆 ----------
+function pour(){
+ var P=$("pit"),list=D.cats.map(function(g){return{g:g,c:cap(g),n:X.filter(function(x){return x.k==="main"&&x.o.g===g}).length}});
+ list.push({v:"rare",c:["很少開","#FFFFFF","#FFFFFF"]},{v:"stop",c:["沒在開","#2A2F33","#2A2F33"]});
+ var sig=JSON.stringify(list)+P.clientWidth+"x"+P.clientHeight;
+ if(pit&&pit.sig===sig){pit.start();return}
+ if(pit)pit.stop();pit=null;
+ var W=P.clientWidth,H=P.clientHeight;if(!W)return;
+ var ht=40;P.style.setProperty("--h","40px");P.style.setProperty("--k",1);
+ P.innerHTML=list.map(function(l){return"<button class='cap' style='"+vars(l.c)+"' "+(l.v?"data-v='"+l.v+"'":"data-g='"+h(l.g)+"'")+" aria-label='"+h(l.g||ZH[l.v])+"'><span aria-hidden='true'>"+h(l.c[0])+"</span><span aria-hidden='true'>"+h(l.c[0])+"</span></button>"}).join("");
+ P.classList.remove("flat");
+ var els=[].slice.call(P.children),area=els.reduce(function(a,e){return a+e.offsetWidth*ht},0),kk=Math.max(1,Math.min(1.5,Math.sqrt(W*H*.56/area)));
+ if(calm||!window.Matter||H<220||area>W*H*.8){P.classList.add("flat");pit={sig:sig,stop:function(){},start:function(){},kick:function(){}};return}
+ ht=Math.round(40*kk);P.style.setProperty("--h",ht+"px");P.style.setProperty("--k",kk.toFixed(3));pit=physics(P,els,W,H,ht);pit.sig=sig}
+function physics(P,els,W,H,ht){
+ var M=Matter,E=M.Engine.create({enableSleeping:true}),B=M.Bodies,w=M.World,on=false,raf=0,last=0,acc=0,sb=parseFloat(getComputedStyle($("app")).getPropertyValue("padding-bottom"))||0,
+  wall={isStatic:true,friction:.3},T=200,floor=H-Math.max(8,sb);
+ E.gravity.y=1.15;E.positionIterations=8;
+ w.add(E.world,[B.rectangle(W/2,floor+T/2,W+2*T,T,wall),B.rectangle(-T/2,0,T,H*8,wall),B.rectangle(W+T/2,0,T,H*8,wall)]);
+ var order=els.map(function(_,i){return i}).sort(function(){return Math.random()-.5}),b=[];
+ order.forEach(function(i,k){var e=els[i],wd=e.offsetWidth,x=wd/2+8+Math.random()*Math.max(1,W-wd-16);
+  var y=M.Body.create({position:{x:x,y:-40-k*26},vertices:stad(wd,ht),restitution:.32,friction:.25,frictionAir:.012,density:.0012,angle:(Math.random()-.5)*1.1,sleepThreshold:40});
+  y.el=e;y.w2=wd/2;b.push(y)});
+ w.add(E.world,b);
+ M.Events.on(E,"beforeUpdate",function(){b.forEach(function(y){if(!y.isSleeping)M.Body.setAngularVelocity(y,(y.angularVelocity-Math.sin(y.angle)*.022)*.97)})});
+ function stad(w,h){var r=h/2,a=w/2-r,v=[],i,t;for(i=0;i<=6;i++){t=-Math.PI/2+i*Math.PI/6;v.push({x:a+r*Math.cos(t),y:r*Math.sin(t)})}for(i=0;i<=6;i++){t=Math.PI/2+i*Math.PI/6;v.push({x:-a+r*Math.cos(t),y:r*Math.sin(t)})}return v}
+ function put(){b.forEach(function(y){y.el.style.transform="translate("+(y.position.x-y.w2).toFixed(1)+"px,"+(y.position.y-ht/2).toFixed(1)+"px) rotate("+y.angle.toFixed(3)+"rad)"})}
+ function step(t){if(!on)return;acc=Math.min(50,acc+t-last);last=t;while(acc>=16.6){M.Engine.update(E,16.666);acc-=16.666}put();
+  raf=b.every(function(y){return y.isSleeping})&&!hold?(on=false,0):requestAnimationFrame(step)}
+ function start(){if(on)return;on=true;last=performance.now();raf=requestAnimationFrame(step)}
+ function wake(){b.forEach(function(y){M.Sleeping.set(y,false)});start()}
+ var hold=null,from=null,moved=false;
+ P.onpointerdown=function(e){var t=e.target.closest(".cap");if(!t)return;var y=b.filter(function(q){return q.el===t})[0],r=P.getBoundingClientRect();
+  from=[e.clientX,e.clientY];moved=false;
+  hold=M.Constraint.create({pointA:{x:e.clientX-r.left,y:e.clientY-r.top},bodyB:y,pointB:{x:e.clientX-r.left-y.position.x,y:e.clientY-r.top-y.position.y},length:0,stiffness:.12,damping:.1});};
+ P.onpointermove=function(e){if(!hold)return;if(!moved&&Math.hypot(e.clientX-from[0],e.clientY-from[1])>9){moved=true;try{P.setPointerCapture(e.pointerId)}catch(x){}w.add(E.world,hold);wake()}
+  if(moved){var r=P.getBoundingClientRect();hold.pointA={x:e.clientX-r.left,y:e.clientY-r.top}}};
+ P.onpointerup=P.onpointercancel=function(){if(!hold)return;if(moved){w.remove(E.world,hold);swallow=Date.now()}hold=null};
+ if(window.DeviceOrientationEvent&&!DeviceOrientationEvent.requestPermission)addEventListener("deviceorientation",tilt);
+ var g0=0;function tilt(e){if(e.gamma==null||view.k!=="home")return;var g=Math.max(-.7,Math.min(.7,e.gamma/45));E.gravity.x=g;if(Math.abs(g-g0)>.12){g0=g;wake()}}
+ els.forEach(function(e){e.style.transform="translateY(-200px)"});
+ start();
+ return{start:function(){if(b.some(function(y){return!y.isSleeping}))start()},stop:function(){on=false;cancelAnimationFrame(raf)},
+  kick:function(n){wake();b.forEach(function(y){M.Body.setVelocity(y,{x:(Math.random()-.5)*7,y:-(5+Math.random()*(3+n*1.6))});M.Body.setAngularVelocity(y,(Math.random()-.5)*.25)})}}}
+var swallow=0;
+function pick(b){if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})}
+$("pit").addEventListener("click",function(e){if(Date.now()-swallow<400)return;var b=e.target.closest(".cap");if(b)pick(b)});
+var rz;addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){if(view.k==="home"&&D&&document.activeElement!==$("q"))pour()},250)});
+
+// ---------- 管理 ----------
+function opts(g){return"<option value=''>選一類</option>"+D.cats.map(function(c){return"<option"+(c===g?" selected":"")+">"+h(c)+"</option>"}).join("")}
+function inp(k,t,v,ta){return"<label class='f'>"+t+(ta?"<textarea rows='2' data-f='"+k+"'>"+h(v)+"</textarea>":"<input data-f='"+k+"' value='"+h(v)+"' autocomplete='off' autocapitalize='off'>")+"</label>"}
+function fields(o,add){return"<label class='f'>分類<select data-g>"+opts(o.g)+"</select></label>"+inp("n","藥名",o.n)+inp("i","成份",o.i)+"<div class='two'>"+inp("s","含量",o.s)+inp("z","中文名",o.z)+inp("c","代碼",o.c)+inp("a","同藥代碼（用、隔開）",o.a)+inp("h","健保碼",o.h)+inp("p","健保價",o.p)+"</div>"+inp("m","備註",o.m,1)}
+function manage(x){var s="",e=D.err.filter(function(q){return q.c===x.o.c});
+ if(e.length)s+="<div class='man'><h3>勘誤</h3>"+e.map(function(q){return errOne(q,1)}).join("")+"</div>";
+ s+="<div class='man'><h3>放到哪裡</h3><div class='go'>"+["main","rare","stop"].filter(function(k){return k!==x.k}).map(function(k){return"<button class='btn' data-do='move' data-to='"+k+"'>移到"+ZH[k]+"</button>"}).join("")+(x.k==="todo"?"<button class='btn q' data-do='hide'>不用列</button>":"")+"</div></div>";
+ return s+"<div class='man' id='ed'><h3>改內容</h3>"+fields(x.o)+(x.k==="stop"?inp("w","現在開哪個",x.o.w):"")+"<div class='go' style='margin-top:16px'><button class='btn' data-do='save'>存起來</button></div></div>"}
+function errOne(q,bare){var x=byCode[q.c],fix=x&&(q.k==="藥名"||q.k==="成份"),act="";
+ if(q.k==="很久沒開"&&x&&x.k==="main")act="<button class='btn' data-do='tmove' data-to='stop' data-i='"+q.r+"'>移到沒在開了</button>";
+ if(q.k==="又開始開了"&&x&&x.k!=="main")act="<button class='btn' data-do='tmove' data-to='main' data-i='"+q.r+"'>移回藥品表</button>";
+ return"<div class='it'"+(bare?" style='padding-left:0;padding-right:0'":"")+">"+(bare?"":"<b><span class='code'>"+h(q.c)+"</span>"+h(q.n)+"</b>")+"<p>"+h(q.k)+(q.o||q.t?"："+(q.o?"「"+h(q.o)+"」":"")+(q.t?"改成「"+h(q.t)+"」":""):"")+"</p>"+(q.d?"<p class='s'>"+h(q.d)+"</p>":"")+
+ "<div class='go'>"+act+"<button class='btn"+(act?" q":"")+"' data-do='tip' data-d='ok' data-i='"+q.r+"'>"+(fix?"就用現在這個":"知道了")+"</button>"+(fix?"<button class='btn q' data-do='tip' data-d='old' data-i='"+q.r+"'>改回原本</button>":"")+"</div></div>"}
+function errs(){return hd("勘誤",D.err.length)+(D.err.length?D.err.map(function(q){return errOne(q)}).join(""):"<div class='none'>都看完了。</div>")}
+function logs(){return hd("修改紀錄")+(D.log.length?D.log.map(function(l){return"<div class='it'><p>"+h(l.t)+"</p><p class='s'>"+h(l.at)+(l.off?"，已復原":"")+"</p>"+(l.off?"":"<div class='go'><button class='btn q' data-do='undo' data-id='"+h(l.id)+"'>復原</button></div>")+"</div>"}).join(""):"<div class='none'>還沒有人改過。</div>")}
+function addForm(){return hd("新增藥")+"<div class='form' id='ed'><label class='f'>放到哪裡<select data-to><option value='main'>藥品表</option><option value='rare'>很少開</option><option value='stop'>沒在開了</option></select></label>"+fields({})+"<div class='go' style='margin-top:16px'><button class='btn' data-do='add'>新增這個藥</button></div></div>"}
+function form(){var f={},E=$("ed");if(!E)return f;[].forEach.call(E.querySelectorAll("[data-f]"),function(i){f[i.dataset.f]=i.value.trim()});return f}
+function bring(x){if(!x)return;if(D.cats.indexOf(x.o.g)<0){openCard(x.o.c);say("先選一個分類再移");return}send({a:"move",c:x.o.c,to:"main",g:x.o.g},x.o.c+" 移回藥品表了",1)}
+function act(b){
+ var d=b.dataset.do,x=cur?byCode[cur]:null,G=($("ed")||document).querySelector("[data-g]"),g=G&&G.value!==undefined?G.value:"",q;if(!d)return;
+ if(d==="move"){if(b.dataset.to==="main"&&!g){say("先在下面選一個分類");G.focus();return}
+  send({a:"move",c:x.o.c,to:b.dataset.to,g:g||x.o.g},x.o.c+" 移到"+ZH[b.dataset.to].replace("了","")+"了",1)}
+ if(d==="save"){q=form();if(!q.c||!q.n){say("代碼和藥名不能空白");return}var nc=q.c;send({a:"edit",c:x.o.c,f:q,g:g},"存好了",1,function(){if(cur!==nc){cur=nc;history.replaceState({v:view,c:nc},"")}})}
+ if(d==="add"){q=form();if(!q.c||!q.n){say("代碼和藥名要寫");return}if(!g){say("選一個分類");return}
+  var to=$("ed").querySelector("select[data-to]").value;send({a:"add",to:to,g:g,f:q},q.c+" 加進"+ZH[to].replace("了","")+"了",1,function(){view={k:"g",g:g};history.replaceState({v:view},"")})}
+ if(d==="hide")send({a:"hide",c:x.o.c},x.o.c+" 以後不列",1,function(){history.back()});
+ if(d==="tip"||d==="tmove"){q=D.err.filter(function(e){return e.r===+b.dataset.i})[0];if(!q)return;
+  if(d==="tip")send({a:"tip",c:q.c,k:q.k,d:b.dataset.d},b.dataset.d==="old"?"改回原本的了":"好",1);
+  else send({a:"move",c:q.c,to:b.dataset.to,g:byCode[q.c].o.g},q.c+" 移到"+ZH[b.dataset.to].replace("了","")+"了",0,function(){send({a:"tip",c:q.c,k:q.k,d:"ok"})})}
+ if(d==="undo")send({a:"undo",id:b.dataset.id},"復原了")}
+
+// ---------- 跟試算表說話 ----------
+var ERR={gone:"這一筆剛剛被改過了，已經換成最新的，再做一次",dup:"這個代碼已經有了",cat:"沒有這個分類，重新選一個",need:"代碼和藥名不能空白",busy:"有人正在改，等幾秒再按一次",quota:"這個小時改太多次了，晚點再改"};
+function net(q){busy++;$("busy").hidden=false;var c=new AbortController(),t=setTimeout(function(){c.abort()},40000);
+ return fetch(API,{method:"POST",body:JSON.stringify(q),credentials:"omit",signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t);busy--;$("busy").hidden=!busy})}
+function take(d){D=d;D.old="";try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}index()}
+var got=0;
+function typing(){var a=document.activeElement;return a&&$("ed")&&$("ed").contains(a)}
+function load(){if(!API){$("say").innerHTML="還沒接上試算表";return}
+ draw();net({a:"get"}).then(function(d){if(!d.ok)throw 0;got=Date.now();var same=D&&JSON.stringify([d.L,d.err,d.log,d.warn,d.src,d.cats])===JSON.stringify([D.L,D.err,D.log,D.warn,D.src,D.cats]);take(d);if(typing())return;
+  var t=$("list").scrollTop;draw();$("list").scrollTop=t;if(!same&&cur)card(cur)})
+ .catch(function(){if(D){var t=new Date(D.at);D.old=(t.getMonth()+1)+"/"+t.getDate()+" "+t.getHours()+":"+("0"+t.getMinutes()).slice(-2)}draw();if(!D)$("say").innerHTML="連不上，<br>檢查一下網路"})}
+function send(q,ok,und,then){if(busy&&q.a!=="tip"){say("上一個還在存，等一下");return}
+ net(q).then(function(d){if(!d.ok){say(ERR[d.err]||"沒存到，再按一次");if(d.err==="gone")load();return}
+  take(d);got=Date.now();if(then)then();var t=$("list").scrollTop;draw();$("list").scrollTop=t;if(cur){if(byCode[cur])card(cur);else history.back()}
+  if(ok)say(ok,und&&d.log[0]?d.log[0].id:0)}).catch(function(){say("沒存到，檢查網路後再按一次")})}
+var tt;function say(t,id){var T=$("toast");T.innerHTML="<span>"+h(t)+"</span>"+(id?"<button data-id='"+h(id)+"'>復原</button>":"");T.hidden=false;clearTimeout(tt);tt=setTimeout(function(){T.hidden=true},id?7000:3200)}
+$("toast").onclick=function(e){var b=e.target.closest("button");if(!b)return;$("toast").hidden=true;send({a:"undo",id:b.dataset.id},"復原了")};
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&API&&Date.now()-got>300000)load()});
+
+history.replaceState({v:view},"");
+try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.L){D=s;index()}}catch(e){}
+(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("20px Dela","蛤"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(load);
+if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
+window.__ha={search:function(q){return D?search(q).r.map(function(x){return x.o.c+"|"+x.o.n}):[]}};
+})();
