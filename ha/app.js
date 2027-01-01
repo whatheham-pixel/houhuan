@@ -93,7 +93,7 @@ function draw(){
  $("adm").hidden=!admin;
  if(D){
   $("alert").hidden=!D.warn;$("alert").textContent=D.warn||"";
-  $("say").innerHTML="<b>"+D.L.main.length+"</b><span>種藥現在有在開<br>"+(admin?"管理中，改錯都能復原":D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新"+(D.note?"，"+h(D.note):""))+"</span>";
+  $("say").innerHTML="<b>"+D.L.main.concat(D.L.rare).filter(function(o){return !o.x}).length+"</b><span>種藥現在有在開<br>"+(admin?"管理中，改錯都能復原":D.old?"沒網路，這是 "+h(D.old)+" 的":h((String(D.src||"").match(/～\s*([\d/]+)/)||[])[1]||"")+" 更新"+(D.note?"，"+h(D.note):""))+"</span>";
   if(admin)$("adm").innerHTML="<button data-v='add'>新增藥</button><button data-v='err'>勘誤<i>"+D.err.length+"</i></button><button data-v='todo'>待整理<i>"+D.L.todo.length+"</i></button><button data-v='rare'>很少開<i>"+D.L.rare.length+"</i></button><button data-v='stop'>沒在開<i>"+D.L.stop.length+"</i></button><button data-v='log'>修改紀錄</button><button class='out' data-v='out'>離開管理</button>";
  }else $("say").innerHTML=busy?"<span>正在拿藥品表</span>":"";
  if(home){if(D)pour();return}
