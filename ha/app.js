@@ -219,7 +219,7 @@ function pour(){
  s=GRP.map(function(q){var it=[];q[1].forEach(function(k){for(var i=0;i<left.length;i++)if(left[i].indexOf(k)===0){it.push([left[i],SHORT[k]||left[i]]);left.splice(i,1);break}});return[q[0],it]});
  left.forEach(function(g){s[s.length-1][1].push([g,g])});
  $("pit").innerHTML=tipbar()+s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
-  sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")+(DESK?"":"<button class='foot' data-v='help'>放到手機桌面的教學</button>")}
+  sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")+(DESK?"":"<button class='foot' data-v='help'>放到手機桌面的教學</button>")+(D.end?"<p class='end'>"+h(D.end)+"</p>":"")}
 $("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v==="notip"){try{(INAPP?sessionStorage:localStorage).setItem("ha.tip","1")}catch(x){}pour();return}if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
 
 // ---------- 管理 ----------
