@@ -94,6 +94,10 @@ details .how{border:0;padding-left:10px}details .s2{margin:0 0 16px 10px}
 .hd{padding:18px 16px 8px;font:700 23px/1.3 var(--se);display:flex;justify-content:space-between;align-items:baseline}
 .hd i{font:750 23px/1 Code;color:var(--sub)}
 .hd.low{font-size:18px;padding-top:28px}
+.ch{display:grid;grid-template-columns:92px 1fr;gap:12px;padding:8px 16px;font-size:14px;color:var(--sub);background:var(--hit)}
+.ch+.row{border-top:0}
+.lb{display:block;font-size:15px;font-weight:600;color:var(--sub);margin-bottom:8px}
+.up .lb{margin:8px 0 0}
 .row{display:flex;border-top:1px solid var(--line);min-height:68px}
 .row>button:first-child{flex:1;min-width:0;display:grid;grid-template-columns:92px 1fr;gap:0 12px;align-items:center;padding:10px 12px 10px 16px}
 .row>button:first-child:active,.best:active{background:var(--hit)}
@@ -168,7 +172,7 @@ details .how{border:0;padding-left:10px}details .s2{margin:0 0 16px 10px}
     <div class="say" id="say"></div>
     <form class="find" id="find" role="search" action="#">
       <label class="box"><span class="sr">找藥</span>
-        <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="代碼、藥名、成份、什麼都行">
+        <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="院內代碼、藥名、成份都能找">
         <button type="button" class="x" id="clr" hidden aria-label="清掉，回首頁"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
       </label>
     </form>
