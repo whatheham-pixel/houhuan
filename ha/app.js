@@ -151,7 +151,7 @@ function card(code,pt){
 // ---------- 放到桌面的教學 ----------
 var UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),AND=/Android/.test(UA),
  DESK=!!(navigator.standalone||matchMedia("(display-mode:standalone)").matches),
- INAPP=/ Line\//i.test(UA)?"LINE":/FBAN|FBAV|FB_IAB|Messenger/.test(UA)?"Facebook":/Instagram/.test(UA)?"Instagram":/MicroMessenger/.test(UA)?"微信":"",
+ INAPP=/ Line\//i.test(UA)?"LINE":/MessengerForiOS|MessengerLite|Orca-Android|FBAN\/Messenger/.test(UA)?"Messenger":/FBAN|FBAV|FB_IAB/.test(UA)?"Facebook":/Instagram/.test(UA)?"Instagram":/MicroMessenger/.test(UA)?"微信":"",
  ENV=INAPP?"in":IOS?(/CriOS/.test(UA)?"ic":/FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(UA)?"io":"is"):AND?(/SamsungBrowser/.test(UA)?"as":"ac"):"pc",
  BR=IOS?"Safari":"Chrome",LINK=location.origin+location.pathname,ask=null;
 addEventListener("beforeinstallprompt",function(e){e.preventDefault();ask=e;if(D&&(view.k==="help"||view.k==="home"))draw()});
@@ -266,10 +266,23 @@ function net(q){busy++;$("busy").hidden=false;var c=new AbortController(),t=setT
  return fetch(API,{method:"POST",body:JSON.stringify(q),credentials:"omit",signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t);busy--;$("busy").hidden=!busy})}
 function take(d){D=d;D.old="";try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}index()}
 var got=0,seen=0;
+// 記錄用：手機型號和從哪個 App 開。Safari 不給型號，只能從螢幕大小猜，猜的寫在括號裡
+var IPH={"10,1":"8","10,4":"8","10,2":"8 Plus","10,5":"8 Plus","10,3":"X","10,6":"X","11,2":"XS","11,4":"XS Max","11,6":"XS Max","11,8":"XR","12,1":"11","12,3":"11 Pro","12,5":"11 Pro Max","12,8":"SE2","13,1":"12 mini","13,2":"12","13,3":"12 Pro","13,4":"12 Pro Max","14,4":"13 mini","14,5":"13","14,2":"13 Pro","14,3":"13 Pro Max","14,6":"SE3","14,7":"14","14,8":"14 Plus","15,2":"14 Pro","15,3":"14 Pro Max","15,4":"15","15,5":"15 Plus","16,1":"15 Pro","16,2":"15 Pro Max","17,1":"16 Pro","17,2":"16 Pro Max","17,3":"16","17,4":"16 Plus","17,5":"16e","18,1":"17 Pro","18,2":"17 Pro Max","18,3":"17","18,4":"Air"},
+ SIZE={"375x667":"8/SE","375x812":"X/11Pro/mini","414x896":"11/XR/XS Max","390x844":"12/13/14","428x926":"12/13ProMax","393x852":"14Pro/15/16","430x932":"15/16 大台","402x874":"16Pro/17","440x956":"16/17ProMax","420x912":"Air"};
+function device(){
+ var u=UA,m,w=Math.min(screen.width,screen.height),l=Math.max(screen.width,screen.height);
+ if(/iPhone/.test(u)){m=u.match(/iPhone(\d+,\d+)/);if(m)return"iPhone "+(IPH[m[1]]||m[1]);m=SIZE[w+"x"+l];return"iPhone"+(m?"（"+m+"）":"")}
+ if(IOS)return"iPad";
+ if(AND){m=u.match(/Android [\d.]+; ([^;)]+?)(?: Build|;|\))/);m=m&&m[1].trim();return m&&m!=="K"&&m!=="wv"&&!/^[a-z]{2}-[a-z]{2}$/i.test(m)?(/^SM-/.test(m)?"三星 ":"Android ")+m:"Android"}
+ return/Windows/.test(u)?"Windows 電腦":/Macintosh/.test(u)?"Mac":"其他"}
+function where(){
+ var u=UA,m,v="",b=DESK?"桌面圖示":INAPP||(/CriOS/.test(u)?"Chrome":/EdgiOS|EdgA|Edg\//.test(u)?"Edge":/FxiOS|Firefox/.test(u)?"Firefox":/SamsungBrowser/.test(u)?"三星瀏覽器":/GSA\//.test(u)?"Google App":/DuckDuckGo/.test(u)?"DuckDuckGo":/Chrome\//.test(u)?"Chrome":/Version\/.*Safari/.test(u)?"Safari":"其他瀏覽器");
+ if(IOS){m=u.match(/FBSV\/([\d.]+)/)||u.match(/Version\/(\d+(?:\.\d+)?)/);if(!m){m=u.match(/ OS (\d+)_(\d+)/);m=m&&!(m[1]==="18"&&m[2]>5)?[0,m[1]+"."+m[2]]:null}if(m)v="iOS "+m[1]} // 新版 iOS 會假裝自己是 18.6、18.7，那種就不寫
+ else if(AND){m=u.match(/Android (\d+)/);if(m&&!/; K\)/.test(u))v="安卓 "+m[1]}
+ return b+(v?"（"+v+"）":"")}
 function opened(){ // 有人打開：記一筆到試算表（離開超過 30 分鐘再回來也算一次）
  var n=Date.now();if(!API||n-seen<18e5)return;seen=n;
- var u=navigator.userAgent,id="",d=/iPhone/.test(u)?"iPhone":/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"iPad":/Android/.test(u)?"Android":/Windows/.test(u)?"Windows 電腦":/Macintosh/.test(u)?"Mac":"其他",
-  w=DESK?"桌面圖示":INAPP||"瀏覽器";
+ var id="",d=device(),w=where();
  try{id=localStorage.getItem("ha.id");if(!id){id=Math.random().toString(36).slice(2,12);localStorage.setItem("ha.id",id)}}catch(e){}
  fetch(API,{method:"POST",body:JSON.stringify({a:"open",id:id||"",d:d,w:w}),credentials:"omit",keepalive:true}).then(function(r){return r.json()}).then(function(r){if(!r.ok)seen=0}).catch(function(){seen=0})}
 function typing(){var a=document.activeElement;return a&&$("ed")&&$("ed").contains(a)}
