@@ -150,8 +150,9 @@ var UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA
  INAPP=/ Line\//i.test(UA)?"LINE":/FBAN|FBAV|FB_IAB|Messenger/.test(UA)?"Facebook":/Instagram/.test(UA)?"Instagram":/MicroMessenger/.test(UA)?"微信":"",
  ENV=INAPP?"in":IOS?(/CriOS/.test(UA)?"ic":/FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(UA)?"io":"is"):AND?(/SamsungBrowser/.test(UA)?"as":"ac"):"pc",
  BR=IOS?"Safari":"Chrome",LINK=location.origin+location.pathname,ask=null;
-addEventListener("beforeinstallprompt",function(e){e.preventDefault();ask=e;if(view.k==="help")draw()});
-addEventListener("appinstalled",function(){ask=null;say("放好了，之後從桌面打開就好")});
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();ask=e;if(D&&(view.k==="help"||view.k==="home"))draw()});
+function install(){if(!ask){nav({k:"help"});return}var a=ask;ask=null;a.prompt();if(a.userChoice)a.userChoice.then(function(c){if(c&&c.outcome!=="accepted")ask=a;if(D)draw()})}
+addEventListener("appinstalled",function(){ask=null;try{localStorage.setItem("ha.tip","1")}catch(e){}if(D)draw();say("放好了，之後從桌面打開就好")});
 function ic(k){return"<svg class='ic' viewBox='0 0 24 24' aria-hidden='true'>"+{share:"<path d='M12 15V3M8 6.5L12 2.8l4 3.7M7.5 10H5v11h14V10h-2.5'/>",plus:"<rect x='4' y='4' width='16' height='16' rx='3.5'/><path d='M12 8.5v7M8.5 12h7'/>",dots:"<path d='M5 12h.01M12 12h.01M19 12h.01'/>",vdots:"<path d='M12 5v.01M12 12v.01M12 19v.01'/>",bars:"<path d='M4 7h16M4 12h16M4 17h16'/>"}[k]+"</svg>"}
 var HOW={
  is:["iPhone、iPad 用 Safari 開",["點下面的分享 "+ic("share")+"。沒看到的話，先點 "+ic("dots")+"，裡面就有「分享」","往下滑，點「加入主畫面」"+ic("plus"),"如果有「網頁 App」的開關，讓它開著","點右上角的「加入」"]],
@@ -178,7 +179,7 @@ function help(){
  return s+"</div>"}
 function tipbar(){var no=0;try{no=sessionStorage.getItem("ha.tip")||(!INAPP&&localStorage.getItem("ha.tip"))}catch(e){}
  if(DESK||no||ENV==="pc")return"";
- return"<div class='tip"+(INAPP?" bad":"")+"'><button data-v='help'>"+(INAPP?"你是用 "+INAPP+" 開的，不能放到桌面。<u>看怎麼換</u>":"放到手機桌面，下次點一下就開。<u>看怎麼放</u>")+"</button><button class='x' data-v='notip' aria-label='不要再顯示'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"}
+ return"<div class='tip"+(INAPP?" bad":"")+"'><button data-v='"+(ask?"install":"help")+"'>"+(ask?"放到手機桌面，下次點一下就開。<u>直接放</u>":INAPP?"你是用 "+INAPP+" 開的，不能放到桌面。<u>看怎麼換</u>":"放到手機桌面，下次點一下就開。<u>看怎麼放</u>")+"</button><button class='x' data-v='notip' aria-label='不要再顯示'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"}
 
 // ---------- 換頁（手機的上一頁也會動） ----------
 function nav(v,rep){view=v;history[rep?"replaceState":"pushState"]({v:v},"");draw();$("list").scrollTop=0}
@@ -220,7 +221,7 @@ function pour(){
  left.forEach(function(g){s[s.length-1][1].push([g,g])});
  $("pit").innerHTML=tipbar()+s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
   sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")+(DESK?"":"<button class='foot' data-v='help'>放到手機桌面的教學</button>")+(D.end?"<p class='end'>"+h(D.end)+"</p>":"")}
-$("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v==="notip"){try{(INAPP?sessionStorage:localStorage).setItem("ha.tip","1")}catch(x){}pour();return}if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
+$("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v==="notip"){try{(INAPP?sessionStorage:localStorage).setItem("ha.tip","1")}catch(x){}pour();return}if(b.dataset.v==="install")return install();if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
 
 // ---------- 管理 ----------
 function opts(g){return"<option value=''>選一類</option>"+D.cats.map(function(c){return"<option"+(c===g?" selected":"")+">"+h(c)+"</option>"}).join("")}
@@ -242,7 +243,7 @@ function form(){var f={},E=$("ed");if(!E)return f;[].forEach.call(E.querySelecto
 function bring(x){if(!x)return;if(D.cats.indexOf(x.o.g)<0){openCard(x.o.c);say("先選一個分類再移");return}send({a:"move",c:x.o.c,to:"main",g:x.o.g},x.o.c+" 移回藥品表了",1)}
 function act(b){
  var d=b.dataset.do,x=cur?byCode[cur]:null,G=($("ed")||document).querySelector("[data-g]"),g=G&&G.value!==undefined?G.value:"",q;if(!d)return;
- if(d==="install"&&ask){var a=ask;ask=null;a.prompt();return}
+ if(d==="install"){install();return}
  if(d==="copy"){(navigator.clipboard?navigator.clipboard.writeText(LINK):Promise.reject()).then(function(){say("複製好了，貼到 "+BR+" 的網址列")},function(){var t=document.createElement("textarea");t.value=LINK;document.body.appendChild(t);t.select();var k=document.execCommand("copy");t.remove();say(k?"複製好了，貼到 "+BR+" 的網址列":LINK)});return}
  if(d==="move"){if(b.dataset.to==="main"&&!g){say("先在下面選一個分類");G.focus();return}
   send({a:"move",c:x.o.c,to:b.dataset.to,g:g||x.o.g},x.o.c+" 移到"+ZH[b.dataset.to].replace("了","")+"了",1)}
