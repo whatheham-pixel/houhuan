@@ -26,7 +26,7 @@ var TALK={
 "藥膏":"@藥膏","外用":"@藥膏","擦的":"@藥膏","抹的":"@藥膏","藥水":"@藥水","糖漿":"@藥水","喝的":"@藥水","小孩":"@藥水","貼布":"patch 貼","酸痛":"@止痛 piroxicam diclofenac",
 "頭暈":"@頭暈","眩暈":"@頭暈","暈車":"dimenhydrinate diphenidol","偏頭痛":"triptan ergotamine flunarizine @頭暈","痛風":"@痛風","降尿酸":"febuxostat allopurinol benzbromarone","尿酸":"febuxostat allopurinol benzbromarone","甲狀腺":"@甲狀腺","攝護腺":"@攝護腺","頻尿":"fenacin mirabegron flavoxate oxybutynin tolterodine","泌尿":"@攝護腺 fenacin mirabegron flavoxate","壯陽":"denafil dalafil","戒菸":"@戒菸","戒煙":"@戒菸","維他命":"@維他命","維生素":"@維他命","鈣片":"calcium","鐵":"iron ferr","葉酸":"folic","驅蟲":"mebendazole albendazole pyrantel","蟯蟲":"mebendazole albendazole pyrantel"};
 function nz(s){return String(s||"").normalize("NFKC").toLowerCase().replace(/[\s\-_.,()（）［］\[\]'"’“”/／、，。＋+]/g,"")}
-var F=[["c",100],["a",92],["n",80],["z",70],["i",64],["h",50],["g",46],["m",34],["w",20]];
+var F=[["c",100],["a",92],["n",80],["z",70],["i",64],["h",50],["g",46],["x",45],["m",34],["w",20]];
 function index(){
  X=[];byCode={};
  ["main","rare","stop","todo"].forEach(function(k){(D.L[k]||[]).forEach(function(o){
@@ -69,12 +69,14 @@ function search(q){
  return{r:res.map(function(r){return r.x}),loose:loose,exact:ex}}
 
 // ---------- 畫面 ----------
+var EX="藥局沒有這個藥，開外籤專用";
 function sub(o){var a=[];if(o.z)a.push(h(o.z));if(o.i)a.push(h(o.i)+(o.s?" "+h(o.s):""));return a.join("<br>")}
 function cs(c,w,m){c=String(c);return Math.min(m,Math.floor(w/(c.length*.43)))}
 function row(x,o2){var o=x.o,s=sub(o);
  if(x.k==="stop")s="<em>沒在開了"+(o.w?"，現在開 "+h(o.w):"")+"</em>"+(s?"<br>"+s:"");
  else if(x.k==="rare")s="<em>很少開</em>"+(o.l?"，上次 "+h(o.l):"")+(s?"<br>"+s:"");
  if(o.m)s+=(s?"<br>":"")+h(o.m);
+ if(o.x)s="<strong class='ex'>"+EX+"</strong>"+s;
  return"<div class='row"+(x.k==="stop"?" off":"")+"'><button data-c='"+h(o.c)+"'><span class='code' style='font-size:"+cs(o.c,92,32)+"px'>"+h(o.c)+"</span><span class='tx'><b>"+h(o.n)+"</b><small>"+s+"</small></span></button>"+
   (admin&&x.k!=="main"?"<button class='back' data-mv='"+h(o.c)+"'>移回</button>":"")+"</div>"}
 function hd(t,n,low){return"<h2 class='hd"+(low?" low":"")+"'>"+h(t)+(n==null?"":"<i>"+n+"</i>")+"</h2>"}
@@ -105,12 +107,13 @@ function draw(){
    var t=r.r[0],o=t.o,rest=r.r;
    if(t.k!=="stop"&&(r.exact||r.r.length<=12||view.q.length>2)&&!TALK[nz(view.q)]){
     rest=r.r.slice(1);
-    s+="<button class='best' data-c='"+h(o.c)+"'><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,84px)'>"+h(o.c)+"</span><b>"+h(o.n)+"</b><small>"+(o.a?"也可以打 "+h(o.a)+"<br>":"")+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
+    s+="<button class='best' data-c='"+h(o.c)+"'><span class='code' style='font-size:min("+cs(o.c,86,27)+"vw,84px)'>"+h(o.c)+"</span><b>"+h(o.n)+"</b>"+(o.x?"<strong class='ex'>"+EX+"</strong>":"")+"<small>"+(o.a?"也可以打 "+h(o.a)+"<br>":"")+sub(o)+(t.k==="rare"?"<br>很少開":"")+(o.m?"<br>"+h(o.m):"")+"</small></button>"}
    s+=groups(rest)}
  }else if(view.k==="g"){r=X.filter(function(x){return x.o.g===view.g}).sort(use);s=groups(r,view.g)}
  else if(view.k==="rare"||view.k==="stop"||view.k==="todo"){
   r=X.filter(function(x){return x.k===view.k});
   s=hd(ZH[view.k],r.length)+(r.length?r.map(row).join(""):"<div class='none'>"+(view.k==="todo"?"沒有要整理的。診所出現新藥時會先放在這裡，等你決定放哪一類。":"現在是空的。")+"</div>")}
+ else if(view.k==="ext"){r=X.filter(function(x){return x.o.x});s=hd("外籤專用",r.length)+r.map(row).join("")}
  else if(view.k==="err")s=errs();else if(view.k==="log")s=logs();else if(view.k==="add")s=addForm();
  L.innerHTML=s}
 function use(a,b){return b.use-a.use}
@@ -123,7 +126,7 @@ function card(code,pt){
  var m=document.createElement("canvas").getContext("2d");m.font="900 100px Code";
  var fs=Math.min(W/m.measureText(o.c).width*100,120);
  s="<div class='in'><div class='up'><div class='bar'><span>"+h(x.k==="main"?o.g:(x.k==="stop"||x.k==="todo"?ZH[x.k]:"很少開，"+(o.g||"")))+"</span><button class='x' data-x aria-label='關掉'><svg viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16'/></svg></button></div>"+
-  "<span class='code' style='font-size:"+Math.floor(fs)+"px'>"+h(o.c)+"</span>"+(o.a?"<p>一樣的藥，也可以打"+o.a.split("、").map(function(a){return"<span>"+h(a)+"</span>"}).join("")+"</p>":"")+"</div><div class='dn'>"+
+  "<span class='code' style='font-size:"+Math.floor(fs)+"px'>"+h(o.c)+"</span>"+(o.a?"<p>一樣的藥，也可以打"+o.a.split("、").map(function(a){return"<span>"+h(a)+"</span>"}).join("")+"</p>":"")+"</div>"+(o.x?"<p class='exb'>"+EX+"</p>":"")+"<div class='dn'>"+
   "<h2>"+h(o.n)+"</h2>"+(o.z?"<p class='z'>"+h(o.z)+"</p>":"")+(o.i?"<p class='ing'>"+h(o.i)+(o.s?"<span>"+h(o.s)+"</span>":"")+"</p>":"");
  if(x.k==="stop"){var n=(String(o.w||"").match(/^[^（(、\s]+/)||[""])[0],nx=byCode[n];
   s+="<p class='stopn'>沒在開了。"+(o.w?"現在開 "+(nx?"<button data-c='"+h(nx.o.c)+"'>"+h(o.w)+"</button>":h(o.w)):"")+"</p>"}
@@ -134,7 +137,7 @@ function card(code,pt){
  if(admin)s+=manage(x);
  same=p.length?X.filter(function(y){if(y===x)return false;var q=parts(y.o.i);return q.some(function(a){return p.indexOf(a)>=0})}):[];
  same.sort(function(a,b){return(a.k==="stop")-(b.k==="stop")||b.use-a.use});
- if(same.length)s+="<h3>有一樣的成份</h3><div class='same'>"+same.slice(0,12).map(function(y){return"<button data-c='"+h(y.o.c)+"'><span class='code' style='font-size:"+cs(y.o.c,96,29)+"px'>"+h(y.o.c)+"</span><span>"+h(y.o.n)+"<small>"+h(y.o.i)+" "+h(y.o.s||"")+(y.k==="main"?"":"，"+ZH[y.k])+"</small></span></button>"}).join("")+"</div>";
+ if(same.length)s+="<h3>有一樣的成份</h3><div class='same'>"+same.slice(0,12).map(function(y){return"<button data-c='"+h(y.o.c)+"'><span class='code' style='font-size:"+cs(y.o.c,96,29)+"px'>"+h(y.o.c)+"</span><span>"+h(y.o.n)+(y.o.x?"<strong class='ex'>"+EX+"</strong>":"")+"<small>"+h(y.o.i)+" "+h(y.o.s||"")+(y.k==="main"?"":"，"+ZH[y.k])+"</small></span></button>"}).join("")+"</div>";
  C.style.cssText="--x:"+(pt?pt[0]:innerWidth/2)+"px;--y:"+(pt?pt[1]:innerHeight/2)+"px";
  C.innerHTML=s+"</div></div>";C.hidden=false;C.scrollTop=0;
  if(pt){C.classList.remove("open");void C.offsetWidth;C.classList.add("open")}
@@ -179,7 +182,7 @@ function pour(){
  s=GRP.map(function(q){var it=[];q[1].forEach(function(k){for(var i=0;i<left.length;i++)if(left[i].indexOf(k)===0){it.push([left[i],SHORT[k]||left[i]]);left.splice(i,1);break}});return[q[0],it]});
  left.forEach(function(g){s[s.length-1][1].push([g,g])});
  $("pit").innerHTML=s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
-  sec("少用","<button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")}
+  sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")}
 $("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
 
 // ---------- 管理 ----------
