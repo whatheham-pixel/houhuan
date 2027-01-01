@@ -234,7 +234,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden&&API
 
 history.replaceState({v:view},"");
 try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.L){D=s;index()}}catch(e){}
-(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 20px Serif","A藥"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(load);
+(document.fonts&&document.fonts.load?Promise.all([document.fonts.load("700 20px HaSerif","A藥"),document.fonts.load("900 20px Code","A")]):Promise.resolve()).catch(function(){}).then(load);
 if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 window.__ha={search:function(q){return D?search(q).r.map(function(x){return x.o.c+"|"+x.o.n}):[]}};
 })();
