@@ -27,7 +27,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .top h1 { font-size: 21px; font-weight: 800; }
 .top .up { margin-left: auto; font-size: 14px; color: var(--sub); text-align: right; }
 .top .up.old { color: #C92A2A; font-weight: 700; }
-.top .ros { background: var(--hot); color: #fff; border-radius: 14px; padding: 7px 15px; font-size: 16px; font-weight: 700; margin-left: 2px; }
+.top .ros { background: var(--hot); color: #fff; border-radius: 14px; padding: 7px 12px; font-size: 16px; font-weight: 700; white-space: nowrap; flex: none; }
 #ros .back { font-size: 17px; font-weight: 700; color: var(--hotText); padding: 9px 12px 9px 0; }
 .pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
 .pick button { flex: 1 1 30px; min-width: 0; text-align: center; background: var(--card); border-radius: 12px; padding: 9px 0; font-size: 17px; font-weight: 700; white-space: nowrap; }
@@ -52,7 +52,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .cal .h { background: var(--ink); color: #fff; border-radius: 4px; padding: 1px 2px; }
 .nt { border-top: 1px solid var(--line); margin-top: 8px; padding: 8px 6px 0; font-size: 15px; line-height: 1.6; }
 .nt b { color: #C92A2A; margin-right: 10px; }
-@media (max-width: 374px) { .cal p { font-size: min(3.5vw, 12.5px); letter-spacing: -.3px; } .pick { gap: 4px; } .pick button { font-size: 15px; } .top .ros { padding: 7px 11px; } }
+@media (max-width: 374px) { .cal p { font-size: min(3.5vw, 12.5px); letter-spacing: -.3px; } .pick { gap: 4px; } .pick button { font-size: 15px; } .top { gap: 7px; } .top img { width: 36px; height: 36px; } .top h1 { font-size: 18px; white-space: nowrap; } .top .ros { padding: 7px 9px; font-size: 14px; } .top .up { font-size: 12px; } }
 .demo { background: #3B2A1A; color: #FFF6DC; border-radius: 12px; padding: 8px 14px; font-size: 14px; margin-top: 12px; text-align: center; }
 .day { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; }
 .day button { width: 48px; height: 48px; text-align: center; font-size: 30px; line-height: 44px; color: var(--hotText); }
@@ -135,7 +135,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 </style>
 </head>
 <body>
-<div class="top" id="head"><img src="icon192.png" alt=""><h1>候患無窮</h1><button class="ros" id="rb" style="display:none">班表</button><div class="up" id="up"></div></div>
+<div class="top" id="head"><img src="icon192.png" alt=""><h1>候患無窮</h1><button class="ros" id="rb" style="display:none">醫生班表</button><div class="up" id="up"></div></div>
 <div class="demo" id="demo" style="display:none">測試畫面：名字和數字都是假的</div>
 <div id="main" style="display:none">
 <div class="day"><button id="prev" aria-label="前一天">‹</button><b id="day"></b><button id="next" aria-label="後一天">›</button></div>
@@ -230,7 +230,7 @@ function drawRos() {
   if (o) ms = o.ms;
   $("ru").textContent = rbad ? "連不上" + (o ? "，先看上次的" : "") : o ? o.at + " 更新" : "讀取中…";
   $("ru").className = "up" + (rbad ? " old" : "");
-  $("rt").textContent = (y !== t.getFullYear() ? y + "年" : "") + m + "月醫師班表";
+  $("rt").textContent = (y !== t.getFullYear() ? y + "年" : "") + m + "月醫生班表";
   $("rp").disabled = !ms.length || rm <= ms[0]; $("rn").disabled = !ms.length || rm >= ms[ms.length - 1];
   $("rk").innerHTML = ds.length ? [""].concat(ds).map(function (d) { return '<button data-d="' + esc(d) + '"' + (d === rw ? ' class="on"' : "") + ">" + (esc(d) || "全部") + "</button>"; }).join("") : "";
   if (o && Object.keys(o.d).length) {
