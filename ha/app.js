@@ -119,6 +119,7 @@ function draw(){
   s=hd(ZH[view.k],r.length)+(r.length?CH+r.map(row).join(""):"<div class='none'>"+(view.k==="todo"?"沒有要整理的。診所出現新藥時會先放在這裡，等你決定放哪一類。":"現在是空的。")+"</div>")}
  else if(view.k==="ext"){r=X.filter(function(x){return x.o.x});s=hd("外籤專用",r.length)+CH+r.map(row).join("")}
  else if(view.k==="help")s=help();
+ else if(view.k==="rx")s=rxPage();
  else if(view.k==="err")s=errs();else if(view.k==="log")s=logs();else if(view.k==="add")s=addForm();
  L.innerHTML=s}
 function use(a,b){return b.use-a.use}
@@ -199,6 +200,7 @@ $("find").addEventListener("submit",function(e){e.preventDefault();$("q").blur()
 $("clr").onclick=home;
 $("list").addEventListener("scroll",function(){if(document.activeElement===$("q")&&this.scrollTop>30)$("q").blur()},{passive:true});
 $("list").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.rx)return rxDo(b.dataset.rx,b.dataset.a);
  if(b.dataset.mv)return bring(byCode[b.dataset.mv]);
  if(b.dataset.c)return openCard(b.dataset.c,e);
  act(b)});
@@ -223,9 +225,64 @@ function pour(){
  function one(g,t){return"<button data-g='"+h(g)+"'><b>"+h(t)+"</b><i>"+(n[g]||0)+"</i></button>"}
  s=GRP.map(function(q){var it=[];q[1].forEach(function(k){for(var i=0;i<left.length;i++)if(left[i].indexOf(k)===0){it.push([left[i],SHORT[k]||left[i]]);left.splice(i,1);break}});return[q[0],it]});
  left.forEach(function(g){s[s.length-1][1].push([g,g])});
- $("pit").innerHTML=tipbar()+s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
+ $("pit").innerHTML=tipbar()+"<button class='rxgo' data-v='rx'><b>處方集</b><span>看醫師平常怎麼開</span></button>"+s.filter(function(q){return q[1].length}).map(function(q){return sec(q[0],q[1].map(function(a){return one(a[0],a[1])}).join(""))}).join("")+
   sec("少用","<button data-v='ext'><b>外籤專用</b><i>"+X.filter(function(x){return x.o.x}).length+"</i></button><button data-v='rare'><b>很少開</b><i>"+D.L.rare.length+"</i></button><button data-v='stop'><b>沒在開了</b><i>"+D.L.stop.length+"</i></button>")+(DESK?"":"<button class='foot' data-v='help'>放到手機桌面的教學</button>")+(D.end?"<p class='end'>"+h(D.end)+"</p>":"")}
 $("pit").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.v==="notip"){try{(INAPP?sessionStorage:localStorage).setItem("ha.tip","1")}catch(x){}pour();return}if(b.dataset.v==="install")return install();if(b.dataset.v)nav({k:b.dataset.v});else nav({k:"g",g:b.dataset.g})});
+
+// ---------- 處方集（要密碼，處方只放在記憶體，不存在手機） ----------
+var RX=null,rxw=0,rxo={dr:"",kid:0},SK="ha.star",PK="ha.rx";
+function stars(){try{return JSON.parse(localStorage.getItem(SK))||[]}catch(e){return[]}}
+function keep(a){try{localStorage.setItem(SK,JSON.stringify(a));return true}catch(e){say("這個瀏覽器不能記星號");return false}}
+function hash(t){var a=5381,i;for(i=0;i<t.length;i++)a=(a*33^t.charCodeAt(i))>>>0;return a.toString(36)}
+function rxIn(p,typed){if(rxw)return;rxw=1;net({a:"rx",p:p}).then(function(d){rxw=0;
+  if(!d.ok){try{localStorage.removeItem(PK)}catch(e){}draw();if(typed||d.err!=="pw")say(d.err==="lock"?"錯太多次，10 分鐘後再試":d.err==="pw"?"密碼不對":"拿不到處方，再試一次");return}
+  try{localStorage.setItem(PK,p)}catch(e){}
+  RX=d.rx.map(function(a){return{dr:a[0],ds:a[1],kid:a[2],no:a[3],age:a[4],kg:a[5],dx:a[6],rx:a[7],id:hash(JSON.stringify(a))}});
+  if(!rxo.dr&&RX[0])rxo.dr=RX[0].dr;if(view.k==="rx")draw()}).catch(function(){rxw=0;draw();say("連不上，檢查一下網路")})}
+function rxOne(id){return RX.filter(function(o){return o.id===id})[0]}
+function rxWt(o,w){return!w||(w===1?o.kg<10:w===2?o.kg>=10&&o.kg<20:w===3?o.kg>=20&&o.kg<30:o.kg>=30)}
+function rxSet(v){return RX.filter(function(o){return o.dr===v.dr&&o.ds===v.ds&&o.kid===v.kid&&rxWt(o,v.w)})}
+var rxq={};
+function rxNext(v){var a=rxSet(v),k=[v.dr,v.ds,v.kid,v.w||0].join(),q=rxq[k],i,j,t;if(!a.length)return"";
+ if(!q||!q.length){q=a.map(function(o){return o.id});for(i=q.length-1;i>0;i--){j=Math.floor(Math.random()*(i+1));t=q[i];q[i]=q[j];q[j]=t}if(q.length>1&&q[q.length-1]===v.id)q.unshift(q.pop());rxq[k]=q}
+ return q.pop()}
+function rxAge(a){return a<2?Math.round(a*12)+" 個月":a+" 歲"}
+function chip(t,a,on,x){return"<button class='chip"+(on?" on":"")+"' data-rx='"+a+"' data-a='"+h(x)+"'"+(on?" aria-pressed='true'":"")+">"+h(t)+"</button>"}
+function rxPage(){var s="",p="",n,c,o,st,m;
+ if(!RX){try{p=localStorage.getItem(PK)||""}catch(e){}
+  if(p&&!rxw)setTimeout(function(){rxIn(p)},0);
+  return hd("處方集")+(p||rxw?"<div class='none'>正在拿處方…</div>":"<form class='form' id='ed' onsubmit='return false'><label class='f'>密碼<input id='rxp' type='password' inputmode='numeric' autocomplete='off'></label><div class='go' style='margin-top:16px'><button class='btn' data-rx='in'>進入</button></div></form>")}
+ st=stars();
+ if(view.p==="star"){
+  n=st.filter(function(x){return rxOne(x.i)});s=hd("記著的處方",n.length);
+  return s+(n.length?n.map(function(x){o=rxOne(x.i);return"<button class='rxl' data-rx='open' data-a='"+x.i+"'><b>"+h(o.ds)+"</b><span>"+h(o.dr)+"，"+rxAge(o.age)+(o.kg?"，"+o.kg+" 公斤":"")+"<br>"+h(o.rx.map(function(t){return t[0]}).join(" "))+(x.t?"<em>"+h(x.t)+"</em>":"")+"</span></button>"}).join(""):"<div class='none'>還沒有。看處方的時候按「記著」，就會放在這裡。</div>")}
+ if(view.id){
+  o=rxOne(view.id);if(!o)return hd("處方集")+"<div class='none'>這張已經不在了。</div>";
+  m=st.filter(function(x){return x.i===o.id})[0];
+  s="<div class='rxt'><p>"+h(o.dr)+"　"+h(o.ds)+(o.kid?"　小孩":"　大人")+"</p>";
+  if(o.kid&&!view.st)s+="<div class='chips'>"+["全部","10 公斤以下","10–20","20–30","30 以上"].map(function(t,i){var v={dr:o.dr,ds:o.ds,kid:1,w:i};return rxSet(v).length?chip(t,"wt",(view.w||0)===i,i):""}).join("")+"</div>";
+  s+="<h2>"+rxAge(o.age)+(o.kg?"，"+o.kg+" 公斤":"")+"</h2><dl><div><dt>診斷</dt><dd>"+h(o.dx)+"</dd></div><div><dt>病歷號</dt><dd class='no'>"+h(o.no)+"</dd></div></dl></div>";
+  s+=o.rx.map(function(t){var x=byCode[t[1]],d=x?x.o:{},u=t[5]==="W"?" cc":t[5]==="L"?" 條":"";
+   return"<button class='rxr' data-c='"+h(t[1])+"'><span class='code' style='font-size:"+cs(t[0],92,28)+"px'>"+h(t[0])+"</span><span class='tx'><b>"+h(d.n||t[0])+"</b><small>"+h(d.i||"")+"</small></span><span class='us'><b>"+h(t[2]+u)+"</b>"+h(t[3])+"<br>"+h(t[4])+" 天</span></button>"}).join("");
+  s+="<div class='rxn'>"+(m?"<label class='f' id='ed'>我的備註<textarea id='rxm' rows='2' placeholder='問到的事寫在這裡'>"+h(m.t||"")+"</textarea></label>":"")+"<p>這是過去開過的處方，不是建議用藥。</p></div>";
+  return s+"<div class='rxb'><button class='btn q' data-rx='star' data-a='"+o.id+"'>"+(m?"★ 已記著":"☆ 記著")+"</button>"+(view.st?"":"<button class='btn nx' data-rx='next'>下一張</button>")+"</div>"}
+ n={};c=[];RX.forEach(function(x){if(x.dr===rxo.dr&&x.kid===rxo.kid){if(!n[x.ds]){n[x.ds]=0;c.push(x.ds)}n[x.ds]++}});
+ var ds=[];RX.forEach(function(x){if(ds.indexOf(x.dr)<0)ds.push(x.dr)});
+ c.sort(function(a,b){return n[b]-n[a]});
+ s=hd("處方集")+"<div class='chips big'>"+ds.map(function(d){return chip(d,"dr",d===rxo.dr,d)}).join("")+"</div><div class='chips big'>"+chip("大人","kid",!rxo.kid,0)+chip("小孩（未滿 12 歲）","kid",!!rxo.kid,1)+"</div>";
+ s+=c.map(function(d){return"<button class='rxd' data-rx='ds' data-a='"+h(d)+"'><b>"+h(d)+"</b><i>"+n[d]+"</i></button>"}).join("");
+ return s+"<button class='rxd st' data-rx='stars'><b>★ 記著的處方</b><i>"+st.filter(function(x){return rxOne(x.i)}).length+"</i></button>"}
+function rxDo(a,v){var o,s,i,n;
+ if(a==="in"){v=$("rxp").value.trim();if(!v){$("rxp").focus();return}rxIn(v,1);return}
+ if(a==="dr"){rxo.dr=v;draw()}
+ else if(a==="kid"){rxo.kid=+v;draw()}
+ else if(a==="stars")nav({k:"rx",p:"star"});
+ else if(a==="open")nav({k:"rx",id:v,st:1});
+ else if(a==="ds"){n={k:"rx",dr:rxo.dr,ds:v,kid:rxo.kid,w:0};n.id=rxNext(n);nav(n)}
+ else if(a==="next"||a==="wt"){n={k:"rx",dr:view.dr,ds:view.ds,kid:view.kid,w:a==="wt"?+v:view.w,id:view.id};n.id=rxNext(n);if(a==="next"&&rxSet(n).length<2)say("這一類只有這一張");nav(n,true)}
+ else if(a==="star"){s=stars();i=s.map(function(x){return x.i}).indexOf(v);if(i<0)s.unshift({i:v,t:""});else{if(s[i].t&&!confirm("備註也會一起刪掉，確定不記了？"))return;s.splice(i,1)}if(keep(s)){n=$("list").scrollTop;draw();$("list").scrollTop=n}}}
+$("list").addEventListener("input",function(e){if(e.target.id!=="rxm")return;var s=stars();s.forEach(function(x){if(x.i===view.id)x.t=e.target.value.slice(0,500)});keep(s)});
+$("list").addEventListener("keydown",function(e){if(e.target.id==="rxp"&&e.key==="Enter"){e.preventDefault();rxDo("in")}});
 
 // ---------- 管理 ----------
 function opts(g){return"<option value=''>選一類</option>"+D.cats.map(function(c){return"<option"+(c===g?" selected":"")+">"+h(c)+"</option>"}).join("")}
